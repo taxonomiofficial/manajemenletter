@@ -1,4 +1,6 @@
 .DS_Store
 node_modules/
-tests/hasil-uji.*
+tests/hasil-*.*
 tests/hal-*.png
+tests/h-*.png
+tests/z-*.png

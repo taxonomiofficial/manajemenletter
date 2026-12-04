@@ -14,6 +14,10 @@
   <script src="js/engine.js"></script>
   <script src="js/docx.js"></script>
   <script src="js/surat.js"></script>
+  <script src="js/tms-template.js"></script>
+  <script src="js/tms.js"></script>
+  <script src="js/tms-laporan.js"></script>
+  <script src="js/tms-grafik.js"></script>
   <script src="js/store.js"></script>
 </head>
 <body>
@@ -81,6 +85,7 @@
         <div id="formBaru" class="formbaru hidden">
           <label>Judul ML<input id="baruJudul" placeholder="ML Juni–Juli 2026 PT Contoh"></label>
           <label>Nama klien<input id="baruKlien" placeholder="PT Contoh Sejahtera"></label>
+          <label>Jenis<select id="baruJenis"><option value="tms">Laporan TMS (format Trimitra Samudra)</option><option value="umum">Surat per akun (umum)</option></select></label>
           <div class="aksi"><button class="btn primary" id="btnBuat">Buat</button><button class="btn" id="btnBatalBaru">Batal</button></div>
         </div>
         <input id="cariML" class="cari" placeholder="Cari judul atau klien…">
@@ -183,9 +188,80 @@
         <div id="pratinjau" class="dokumen"></div>
       </div>
     </section>
+
+    <!-- ===================== EDITOR LAPORAN TMS ===================== -->
+    <section id="vTms" class="view hidden">
+      <div class="editor-head">
+        <button class="btn kecil" id="tmsKembali">&larr; Daftar ML</button>
+        <input id="tmsJudul" class="judul-input" aria-label="Judul ML">
+        <span id="tmsStatus" class="status-simpan"></span>
+      </div>
+      <p id="tmsReadonly" class="banner hidden">Anda memiliki akses <b>pembaca</b>: dapat melihat dan mengunduh Word, tetapi tidak dapat mengubah.</p>
+      <nav class="tabs" id="tmsTabs">
+        <button data-tab="k1" class="aktif">1. Identitas</button>
+        <button data-tab="k2">2. Data</button>
+        <button data-tab="k3">3. Data operasional</button>
+        <button data-tab="k4">4. Analisis &amp; alasan</button>
+        <button data-tab="k5">5. Catatan</button>
+        <button data-tab="k6">6. Unduh Word</button>
+      </nav>
+
+      <div class="card tab" id="k1">
+        <h2>Identitas laporan</h2>
+        <div class="grid3">
+          <label>Nama perusahaan (cover &amp; judul laporan)<input id="tmsPerusahaan" placeholder="PT. Trimitra Samudra"></label>
+          <label>Periode pembanding<select id="tmsPrev"></select></label>
+          <label>Periode berjalan<select id="tmsCur"></select></label>
+        </div>
+        <p class="hint">Periode diambil dari bulan-bulan yang ada di GL (tab 2).</p>
+        <button class="btn primary" data-tmske="k2">Lanjut: data &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="k2">
+        <h2>Data dari Accurate</h2>
+        <div class="unggah-grid">
+          <div class="unggah-kotak" data-jenis="gl"><h3>General Ledger <span class="badge merah">wajib</span></h3><p class="hint">Ekspor GL Accurate yang memuat <b>dua bulan</b> yang dibandingkan (kolom Date, Description, Debit, Credit, Account No, Account Name, Dept. Name).</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+          <div class="unggah-kotak" data-jenis="neraca"><h3>Neraca saldo awal <span class="badge merah">wajib</span></h3><p class="hint">Neraca per <b>akhir bulan sebelum periode pembanding</b>, misalnya sheet NR kertas kerja atau ekspor Neraca Accurate. Dipakai untuk menghitung neraca &amp; rasio.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+          <div class="unggah-kotak" data-jenis="akl"><h3>Arus Kas Metode Langsung <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Accurate. Bila tidak diunggah, bab ini dilewati.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+          <div class="unggah-kotak" data-jenis="aktl"><h3>Arus Kas Metode Tidak Langsung <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Accurate.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+          <div class="unggah-kotak" data-jenis="hutang"><h3>Hutang Beredar <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Hutang Beredar Accurate per akhir periode berjalan.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+        </div>
+        <div id="tmsCek" class="info hidden"></div>
+        <button class="btn primary" data-tmske="k3">Lanjut: data operasional &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="k3">
+        <h2>Data operasional</h2>
+        <p class="hint">Data yang tidak ada di GL. Omset bulan-bulan yang ada di GL terisi otomatis (abu-abu).</p>
+        <div id="tmsOperasional"></div>
+        <button class="btn primary" data-tmske="k4">Lanjut: analisis &amp; alasan &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="k4">
+        <h2>Analisis &amp; alasan</h2>
+        <p class="hint">Kalimat angka disusun otomatis seperti kertas kerja. Centang akun yang dibahas, lalu isi <b>alasan</b>. Klik <b>Pakai saran</b> untuk mengambil saran dari pola transaksi GL. Kalimat lain (margin, likuiditas, solvabilitas) bisa diedit langsung.</p>
+        <div id="tmsAnalisis"></div>
+        <button class="btn primary" data-tmske="k5">Lanjut: catatan &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="k5">
+        <h2>Catatan</h2>
+        <p class="hint">Satu baris = satu butir catatan (bagian "4. Catatan"). Catatan dari ML sebelumnya untuk klien yang sama terbawa otomatis.</p>
+        <textarea id="tmsCatatan" rows="14"></textarea>
+        <button class="btn primary" data-tmske="k6">Lanjut: unduh Word &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="k6">
+        <h2>Unduh Word</h2>
+        <div id="tmsRingkas"></div>
+        <div class="toolbar"><button class="btn primary" id="tmsWord">Unduh Word (.docx)</button></div>
+        <p class="hint">Nomor halaman di Daftar Isi dihitung otomatis. Saat file dibuka, Word mungkin bertanya "perbarui field?"; pilih <b>Yes</b>.</p>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap foot">Management Letter Otomatis</footer>
   <script src="js/app.js"></script>
+  <script src="js/app-tms.js"></script>
 </body>
 </html>

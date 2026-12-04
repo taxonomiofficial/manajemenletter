@@ -143,8 +143,9 @@
   $('btnBuat').addEventListener('click', function () {
     var judul = $('baruJudul').value.trim();
     if (!judul) { alert('Isi judul ML terlebih dahulu.'); return; }
-    var data = dataBaru(); data.identitas.klien = $('baruKlien').value.trim();
-    ST.buat({ judul: judul, data: data }).then(function (row) {
+    var klien = $('baruKlien').value.trim();
+    var siap = $('baruJenis').value === 'tms' ? window.TMSUI.dataBaru(klien, S.list) : Promise.resolve((function () { var d0 = dataBaru(); d0.identitas.klien = klien; return d0; })());
+    siap.then(function (data) { return ST.buat({ judul: judul, data: data }); }).then(function (row) {
       $('baruJudul').value = $('baruKlien').value = ''; hide('formBaru');
       bukaRow(row);
     }).catch(gagal);
@@ -159,6 +160,14 @@
   function bukaML(id) { ST.ambil(id).then(bukaRow).catch(function (e) { gagal(e); tampilDaftar(); }); }
 
   function bukaRow(row) {
+    if (row.data && row.data.jenis === 'tms') {
+      S.ml = { id: row.id, judul: row.judul, diperbarui: row.diperbarui, data: row.data };
+      S.kotor = false; S.konflik = false;
+      history.replaceState(null, '', '#ml=' + row.id);
+      window.TMSUI.buka(S.ml);
+      statusSimpan('Tersimpan ' + waktu(row.diperbarui));
+      return;
+    }
     var d = Object.assign(dataBaru(), row.data || {});
     d.opsi = Object.assign(dataBaru().opsi, d.opsi || {});
     S.ml = { id: row.id, judul: row.judul, diperbarui: row.diperbarui, data: d };
@@ -203,11 +212,12 @@
   function ubah() {
     if (!S.ml || !bisaEdit()) return;
     S.kotor = true; statusSimpan('Belum tersimpan…');
-    clearTimeout(timerSimpan); timerSimpan = setTimeout(function () { simpanSekarang().catch(function () {}); }, 1200);
+    clearTimeout(timerSimpan); timerSimpan = setTimeout(function () { simpanSekarang().catch(function () {}); }, S.ml.data.jenis === 'tms' ? 2500 : 1200);
   }
-  function statusSimpan(t, cls) { var el = $('statusSimpan'); el.textContent = t; el.className = 'status-simpan ' + (cls || ''); }
+  function statusSimpan(t, cls) { ['statusSimpan', 'tmsStatus'].forEach(function (id) { var el = $(id); if (el) { el.textContent = t; el.className = 'status-simpan ' + (cls || ''); } }); }
 
   function dataUntukDisimpan() {
+    if (S.ml.data.jenis === 'tms') return S.ml.data;
     var d = clone(S.ml.data);
     var per = [d.prev, d.cur].filter(Boolean);
     // Minimalkan data: hanya transaksi dua periode yang dibandingkan
@@ -551,5 +561,10 @@
     ST.hapusAnggota(em).then(muatAnggota).catch(gagal);
   });
 
-  mulai();
+  window.MLApp = {
+    S: S, ST: ST, ubah: ubah, simpanSekarang: simpanSekarang, bisaEdit: bisaEdit, esc: esc, fmt: fmt, unduh: unduh, view: view,
+    tampilDaftar: tampilDaftar, waktu: waktu, gagal: gagal, statusSimpan: statusSimpan
+  };
+  // Tunggu semua skrip (termasuk editor TMS) termuat sebelum membuka ML dari alamat halaman
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else setTimeout(mulai, 0);
 })();

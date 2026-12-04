@@ -78,6 +78,26 @@ Untuk mencabut akses, klik **Cabut akses** di halaman Anggota. Akses langsung hi
 
 ---
 
+---
+
+## Laporan TMS (format "Hasil Analisis Laporan Keuangan" PT Trimitra Samudra)
+
+Saat membuat ML baru, pilih jenis **Laporan TMS**. Hasil Word-nya mengikuti format laporan bulanan TMS:
+Cover → Daftar Isi (nomor halaman otomatis) → A. Narasi analisis (profitabilitas, likuiditas, solvabilitas, catatan) → B. Arus Kas Langsung → C. Arus Kas Tidak Langsung → D. Hutang Beredar → E. Analisis Rasio → F. Laba Rugi Perbandingan → G. Neraca Perbandingan → H. Laba Rugi per Departemen (landscape).
+
+| Tab | Isi |
+|---|---|
+| 1. Identitas | Nama perusahaan, periode pembanding & berjalan |
+| 2. Data | **GL Accurate** (wajib, berisi dua bulan yang dibandingkan), **neraca saldo awal** (wajib; per akhir bulan sebelum periode pembanding, misalnya sheet NR kertas kerja atau ekspor Neraca Accurate), serta ekspor Arus Kas & Hutang Beredar (opsional) |
+| 3. Data operasional | Jumlah trip, liter BBM, pemakaian pelumas, omset historis untuk grafik |
+| 4. Analisis & alasan | Kalimat angka otomatis (pola sheet "Export Word"); centang akun yang dibahas, isi alasan, atau pakai saran sistem |
+| 5. Catatan | Butir catatan; otomatis terbawa ke ML berikutnya untuk klien yang sama |
+| 6. Unduh Word | Ringkasan pemeriksaan & unduh .docx |
+
+**Perhitungan.** Laba rugi dihitung dari GL. Neraca dihitung dari saldo awal ditambah mutasi GL. Hasilnya sudah dicocokkan dengan kertas kerja Agustus–September 2026: 70/70 akun laba rugi dan 84/84 akun neraca sama persis. Rasio memakai rumus yang sama dengan sheet RASIO.
+
+**Struktur akun.** Struktur akun ada di `js/tms-template.js` (diambil dari sheet NR & LR kertas kerja). Jika ada akun baru di Accurate yang belum terdaftar, tab Data akan menampilkan peringatan.
+
 ## Mode demo
 
 Selama `js/config.js` belum diisi, aplikasi berjalan dalam **mode demo**: tanpa login, dan data tersimpan di browser saja. Mode ini cocok untuk mencoba alur kerja dengan jurnal contoh. **Jangan gunakan mode demo untuk data klien.**
@@ -110,7 +130,9 @@ js/store.js           Penyimpanan (Supabase / mode demo)
 js/engine.js          Mesin analisis: baca jurnal, agregasi, seleksi akun, alasan
 js/surat.js           Penyusun isi surat (dipakai untuk pratinjau & Word)
 js/docx.js            Pembuat file Word .docx tanpa pustaka luar
-js/app.js             Antarmuka
+js/app.js             Antarmuka (surat umum)
+js/app-tms.js         Antarmuka Laporan TMS
+js/tms*.js            Mesin, struktur akun, penyusun laporan & grafik TMS
 supabase/skema.sql    Tabel, Row Level Security, trigger audit
 contoh/               Jurnal contoh
 tests/                node tests/uji-mesin.js · node tests/uji-word.js
