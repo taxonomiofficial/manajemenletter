@@ -693,8 +693,10 @@
     B.push(butir('a.', 'Pendapatan/Omset pada bulan ' + PL + ' – ' + CL + ' dapat dilihat pada tabel dan grafik sebagai berikut:', X_A, { keepNext: true, sp: SP_RAPAT }));
     B.push(tabelOmset(M, d, X_A));
     if (gfx) {
-      var g1 = gfx.omset && gfx.omset(dataGrafikOmset(M, d)); if (g1) B.push({ t: 'img', png: g1.png, w: g1.w, h: g1.h, sp: { before: 0, after: 120 } });
-      var g2 = gfx.kapal && gfx.kapal(dataGrafikKapal(M, d)); if (g2) B.push({ t: 'img', png: g2.png, w: g2.w, h: g2.h, sp: { before: 0, after: 200 } });
+      // ukuran di Word: Perbandingan Omset 14 × 8 cm, Omzet per Kapal 13,5 × 7 cm (w/h dalam piksel 96 dpi)
+      var cm = function (v) { return v / 2.54 * 96; };
+      var g1 = gfx.omset && gfx.omset(dataGrafikOmset(M, d)); if (g1) B.push({ t: 'img', png: g1.png, w: cm(14), h: cm(8), sp: { before: 0, after: 120 } });
+      var g2 = gfx.kapal && gfx.kapal(dataGrafikKapal(M, d)); if (g2) B.push({ t: 'img', png: g2.png, w: cm(13.5), h: cm(7), sp: { before: 0, after: 200 } });
     }
     B.push(par('Selisih kenaikan/penurunan Omset per Kapal pada periode ' + PL + ' – ' + CL + ' dikarenakan jumlah trip yang dijalankan, yaitu sbb:', { left: X_A }, { keepNext: true, sp: SP_RAPAT }));
     B.push(tabelTrip(M, d, X_A));

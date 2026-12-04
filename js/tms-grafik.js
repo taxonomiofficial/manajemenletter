@@ -44,11 +44,11 @@
   }
   function omset(data) {
     if (typeof document === 'undefined') return null;
-    var W = 600, H = 360, s = siapkan(W, H), g = s.g;
+    var W = 600, H = 343, s = siapkan(W, H), g = s.g;   // rasio 14 × 8 cm
     var ada = data.seri.some(function (x) { return x.data.some(function (v) { return v; }); });
     if (!ada) return null;
     g.fillStyle = '#000'; g.font = 'bold 20px Calibri, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(data.judul, W / 2, 30);
-    var x0 = 112, x1 = W - 74, y0 = H - 100, y1 = 64;
+    var x0 = 112, x1 = W - 90, y0 = H - 100, y1 = 64;
     var tertinggi = Math.max.apply(null, data.seri.map(function (x) { return x.data.reduce(function (a, v) { return Math.max(a, +v || 0); }, 0); }));
     // skala seperti Excel: kelipatan 1/2/2,5/5 × 10^n, sekitar 6 garis bantu
     var kasar = tertinggi / 7, p10 = Math.pow(10, Math.floor(Math.log10(kasar))), st = [1, 2, 2.5, 5, 10].map(function (f) { return f * p10; }).filter(function (v) { return v >= kasar; })[0];
@@ -78,7 +78,7 @@
   function kapal(data) {
     if (typeof document === 'undefined') return null;
     if (!data.seri.length) return null;
-    var W = 530, H = 290, s = siapkan(W, H), g = s.g;
+    var W = 540, H = 280, s = siapkan(W, H), g = s.g;   // rasio 13,5 × 7 cm
     g.fillStyle = '#404040'; g.font = 'bold 18px Calibri, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(data.judul, W / 2, 26);
     var x0 = 96, x1 = W - 22, y0 = H - 36, y1 = 66;
     var max = niceMax(Math.max.apply(null, data.seri.map(function (x) { return x.data.reduce(function (a, v) { return Math.max(a, +v || 0); }, 0); })));

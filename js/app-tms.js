@@ -765,7 +765,7 @@
     if (!siap()) { alert('Isi GL terlebih dahulu.'); return; }
     try {
       var H = bangun();
-      var bytes = DocxMaker.buat(H.blok, { font: 'Calibri', sz: 12, sect: H.sectAkhir, updateFields: true, judul: 'Hasil Analisis Laporan Keuangan ' + blnThn(d.prev) + ' - ' + blnThn(d.cur) });
+      var bytes = DocxMaker.buat(H.blok, { font: 'Calibri', sz: 12, sect: H.sectAkhir, updateFields: false, judul: 'Hasil Analisis Laporan Keuangan ' + blnThn(d.prev) + ' - ' + blnThn(d.cur) });
       var nama = (ml.judul || 'Laporan').replace(/[^A-Za-z0-9À-ž _.-]+/g, ' ').replace(/\s+/g, ' ').trim();
       A.unduh(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), nama + '.docx');
       infoHalaman(H);
