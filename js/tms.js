@@ -107,6 +107,65 @@
     return res;
   }
 
+  /**
+   * Trial Balance Accurate (kolom Account No, Account Name, Op Bal Debit/Credit, End Bal Debit/Credit).
+   * Hasil: {mulai:'YYYY-MM', buka:{no: debit-kredit}, akhir:{no: debit-kredit}, nama:{no:nama}}
+   */
+  function bacaTB(rows2d) {
+    var h = -1;
+    for (var r = 0; r < Math.min(rows2d.length, 30); r++) {
+      var low = (rows2d[r] || []).map(function (c) { return String(c == null ? '' : c).toLowerCase().trim(); });
+      if (low.some(function (c) { return c.indexOf('op bal') === 0 || c.indexOf('saldo awal') === 0; }) && low.some(function (c) { return c.indexOf('end bal') === 0 || c.indexOf('saldo akhir') === 0; })) { h = r; break; }
+    }
+    if (h < 0) return null;
+    var H = rows2d[h].map(function (c) { return String(c == null ? '' : c).toLowerCase().trim(); });
+    function col(re) { for (var j = 0; j < H.length; j++) if (re.test(H[j])) return j; return -1; }
+    var c = { obd: col(/^(op bal debit|saldo awal debit)/), obk: col(/^(op bal credit|saldo awal kredit)/), ebd: col(/^(end bal debit|saldo akhir debit)/), ebk: col(/^(end bal credit|saldo akhir kredit)/),
+      nama: col(/^(account name|nama akun)/), no: col(/^(account no|no\.? akun)/) };
+    var mulai = null;
+    for (r = 0; r < h; r++) (rows2d[r] || []).forEach(function (v) {
+      var m = String(v || '').match(/(?:from|dari)\s+(\d{1,2}\s+\w+\s+\d{4})/i);
+      if (m && !mulai) { var dt = E.parseDate(m[1]); if (dt) mulai = dt.period; }
+    });
+    var buka = {}, akhir = {}, nama = {};
+    for (r = h + 1; r < rows2d.length; r++) {
+      var x = rows2d[r] || [], no = '';
+      for (var j = 0; j < (c.nama > 0 ? c.nama : 6); j++) {
+        var v = x[j];
+        if (v !== '' && v != null && /^\s*\d[\d.]*\s*$/.test(String(v))) { no = noAkun(typeof v === 'number' ? v : String(v).replace(/\.0+$/, '')); break; }
+      }
+      if (!no) continue;
+      buka[no] = E.parseNumber(x[c.obd]) - E.parseNumber(x[c.obk]);
+      akhir[no] = E.parseNumber(x[c.ebd]) - E.parseNumber(x[c.ebk]);
+      nama[no] = String(x[c.nama] == null ? '' : x[c.nama]).trim();
+    }
+    if (!Object.keys(buka).length) return null;
+    return { mulai: mulai, buka: buka, akhir: akhir, nama: nama };
+  }
+
+  /** Saldo awal (untuk Model) dari Trial Balance: memakai saldo pembukaan bulan pertama TB */
+  function saldoDariTB(tb, cadanganPeriode) {
+    var LR = {}; TPL.LR.forEach(function (r) { if (r.t === 'acc') LR[r.no] = 1; });
+    var mulai = tb.mulai || cadanganPeriode;
+    var sa = { periode: mulai ? prevPeriod(mulai) : null, akun: {}, laba: 0, sumber: 'tb' };
+    Object.keys(tb.buka).forEach(function (no) {
+      var v = tb.buka[no];
+      if (LR[no]) { sa.laba += -v; return; }           // akun laba rugi: saldo awal tahun berjalan = laba tahun ini
+      sa.akun[no] = normalAkun(no) === 'K' ? -v : v;    // nilai tampil
+    });
+    if (mulai && mulai.slice(5) === '01') sa.laba = 0;
+    return sa;
+  }
+
+  /** Teks tempelan dari Excel (tab-separated) -> baris sel */
+  function tempel(teks) {
+    var t = String(teks || '').replace(/\r/g, '');
+    if (t.indexOf('\t') < 0) return E.parseCSV(t);
+    return t.split('\n').filter(function (l) { return l.trim(); }).map(function (l) {
+      return l.split('\t').map(function (c) { c = c.trim(); if (/^".*"$/.test(c)) c = c.slice(1, -1).replace(/""/g, '"'); return c; });
+    });
+  }
+
   /* ======================= Perhitungan ======================= */
 
   var NORMAL = {};
@@ -236,6 +295,9 @@
       .sort(function (a, b) { return b.nilai - a.nilai; });
   };
 
+  Model.prototype.debitBulan = function (p, no) {
+    return this.gl.filter(function (t) { return t[5] === no && t[0].slice(0, 7) === p; }).reduce(function (a, t) { return a + t[3]; }, 0);
+  };
   /** Omset & BBM per kapal */
   Model.prototype.kapal = function () {
     var self = this, set = {};
@@ -264,7 +326,7 @@
   function tglPendek(iso) { var p = iso.split('-'); return p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][+p[1] - 1] + ' ' + p[0]; }
 
   return {
-    TPL: TPL, AKUN: AKUN, DEPT_SINGKAT: DEPT_SINGKAT, bacaGL: bacaGL, bacaNeraca: bacaNeraca, Model: Model, evalTpl: evalTpl,
+    TPL: TPL, AKUN: AKUN, DEPT_SINGKAT: DEPT_SINGKAT, bacaGL: bacaGL, bacaNeraca: bacaNeraca, bacaTB: bacaTB, saldoDariTB: saldoDariTB, tempel: tempel, Model: Model, evalTpl: evalTpl,
     normalAkun: normalAkun, prevPeriod: prevPeriod, titik: titik, judulKapal: judulKapal,
     ribuan: ribuan, rpSingkat: rpSingkat, persen: persen, tglPendek: tglPendek, digits: digits
   };

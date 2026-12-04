@@ -16,7 +16,7 @@ const d = {
     omsetBulanan: { 2025: [3082967861, 3606436887, 4061826240, 4519076090, 3182595624, 3290108907, 4618866843, 5488989132, 4553054570, 5044101002, 4803667313, 5078753858], 2026: [3786563870, 2701076182, 4022923995, 3950484948, 4008971245, 3403733107, 4808894213, 5823960604] }
   },
   item: { 'akun:41021300': { alasan: 'terdapat pembelian perlengkapan untuk mesin dan deck kapal Surya 777 dan Gemilang 8' } },
-  catatan: 'Piutang ASDP bulan Oktober 2026 telah dilunasi pada tanggal 2 November 2026.\nBiaya Operasional kapal merupakan biaya untuk uang makan anak buah kapal.'
+  catatan: undefined
 };
 const t0 = Date.now();
 const H = L.blok(M, d, null);

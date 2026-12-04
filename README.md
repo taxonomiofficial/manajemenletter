@@ -88,11 +88,12 @@ Cover → Daftar Isi (nomor halaman otomatis) → A. Narasi analisis (profitabil
 | Tab | Isi |
 |---|---|
 | 1. Identitas | Nama perusahaan, periode pembanding & berjalan |
-| 2. Data | **GL Accurate** (wajib, berisi dua bulan yang dibandingkan), **neraca saldo awal** (wajib; per akhir bulan sebelum periode pembanding, misalnya sheet NR kertas kerja atau ekspor Neraca Accurate), serta ekspor Arus Kas & Hutang Beredar (opsional) |
-| 3. Data operasional | Jumlah trip, liter BBM, pemakaian pelumas, omset historis untuk grafik |
-| 4. Analisis & alasan | Kalimat angka otomatis (pola sheet "Export Word"); centang akun yang dibahas, isi alasan, atau pakai saran sistem |
-| 5. Catatan | Butir catatan; otomatis terbawa ke ML berikutnya untuk klien yang sama |
-| 6. Unduh Word | Ringkasan pemeriksaan & unduh .docx |
+| 2. Data | Tempel (Ctrl+V) dari Excel atau pilih file: **GL Accurate** (dua bulan), **Trial Balance** bulan berjalan sebagai saldo awal, serta Arus Kas Langsung, Arus Kas Tidak Langsung & Hutang Beredar (opsional). Contoh format ada di aplikasi |
+| 3. Data operasional | Trip, liter BBM, pelumas, omset historis; blok sel dari Excel bisa ditempel sekaligus |
+| 4. Laporan keuangan | Laba rugi dengan centang akun yang dibahas (rekomendasi sistem), pratinjau neraca, rasio, LR per departemen, arus kas, hutang beredar |
+| 5. Analisis & alasan | Hanya akun yang dicentang: analisis sistem (pendorong perubahan + saran) di kiri, alasan & kalimat laporan di kanan |
+| 6. Catatan | Catatan standar sesuai laporan; Piutang ASDP otomatis dari GL, tanggal pelunasan default tgl 2 bulan berikutnya |
+| 7. Pratinjau & unduh | Pratinjau seluruh dokumen & unduh .docx |
 
 **Perhitungan.** Laba rugi dihitung dari GL. Neraca dihitung dari saldo awal ditambah mutasi GL. Hasilnya sudah dicocokkan dengan kertas kerja Agustus–September 2026: 70/70 akun laba rugi dan 84/84 akun neraca sama persis. Rasio memakai rumus yang sama dengan sheet RASIO.
 

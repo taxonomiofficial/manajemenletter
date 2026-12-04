@@ -201,9 +201,10 @@
         <button data-tab="k1" class="aktif">1. Identitas</button>
         <button data-tab="k2">2. Data</button>
         <button data-tab="k3">3. Data operasional</button>
-        <button data-tab="k4">4. Analisis &amp; alasan</button>
-        <button data-tab="k5">5. Catatan</button>
-        <button data-tab="k6">6. Unduh Word</button>
+        <button data-tab="k4">4. Laporan keuangan</button>
+        <button data-tab="k5">5. Analisis &amp; alasan</button>
+        <button data-tab="k6">6. Catatan</button>
+        <button data-tab="k7">7. Pratinjau &amp; unduh</button>
       </nav>
 
       <div class="card tab" id="k1">
@@ -219,12 +220,43 @@
 
       <div class="card tab hidden" id="k2">
         <h2>Data dari Accurate</h2>
+        <p class="hint">Setiap data bisa <b>ditempel langsung dari Excel</b>: blok seluruh tabel di Excel (termasuk baris judul kolom), salin (Ctrl+C), klik kotak abu-abu, lalu tempel (Ctrl+V). Bisa juga memilih file.</p>
         <div class="unggah-grid">
-          <div class="unggah-kotak" data-jenis="gl"><h3>General Ledger <span class="badge merah">wajib</span></h3><p class="hint">Ekspor GL Accurate yang memuat <b>dua bulan</b> yang dibandingkan (kolom Date, Description, Debit, Credit, Account No, Account Name, Dept. Name).</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
-          <div class="unggah-kotak" data-jenis="neraca"><h3>Neraca saldo awal <span class="badge merah">wajib</span></h3><p class="hint">Neraca per <b>akhir bulan sebelum periode pembanding</b>, misalnya sheet NR kertas kerja atau ekspor Neraca Accurate. Dipakai untuk menghitung neraca &amp; rasio.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
-          <div class="unggah-kotak" data-jenis="akl"><h3>Arus Kas Metode Langsung <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Accurate. Bila tidak diunggah, bab ini dilewati.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
-          <div class="unggah-kotak" data-jenis="aktl"><h3>Arus Kas Metode Tidak Langsung <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Accurate.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
-          <div class="unggah-kotak" data-jenis="hutang"><h3>Hutang Beredar <span class="badge">opsional</span></h3><p class="hint">Ekspor laporan Hutang Beredar Accurate per akhir periode berjalan.</p><div class="status"></div><label class="btn kecil bisa-edit pilih">Pilih file<input type="file" accept=".xls,.xlsx,.csv" hidden></label></div>
+          <div class="unggah-kotak" data-jenis="gl">
+            <div class="uk-kepala"><h3>General Ledger</h3><span class="badge merah">wajib</span></div>
+            <p class="hint">Transaksi dua bulan yang dibandingkan.</p>
+            <textarea class="tempel bisa-edit" rows="2" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel dari Excel"></textarea>
+            <div class="uk-aksi"><label class="btn kecil bisa-edit">atau pilih file<input type="file" accept=".xls,.xlsx,.csv,.txt" hidden></label><details class="format"><summary>Format yang diharapkan</summary><p>Ekspor <b>General Ledger</b> Accurate untuk <b>dua bulan</b> yang dibandingkan. Kolom yang dibaca:</p><table class="contoh"><tr><th>Date</th><th>Source No.</th><th>Description</th><th>Debit</th><th>Credit</th><th>Account No</th><th>Account Name</th><th>Dept. Name</th></tr><tr><td>01/10/2026</td><td>TS.KK/23/XI/3641</td><td>beli makanan u tamu</td><td>0</td><td>52.000</td><td>11010200</td><td>Kas Kecil IDR</td><td>kantor lembar</td></tr></table><p>Kolom lain (Source, Balance, Customer/Vendor) boleh ada.</p></details></div>
+            <div class="status"></div>
+          </div>
+          <div class="unggah-kotak" data-jenis="saldo">
+            <div class="uk-kepala"><h3>Saldo awal (Trial Balance)</h3><span class="badge merah">wajib</span></div>
+            <p class="hint">Dipakai untuk menghitung neraca &amp; rasio.</p>
+            <textarea class="tempel bisa-edit" rows="2" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel dari Excel"></textarea>
+            <div class="uk-aksi"><label class="btn kecil bisa-edit">atau pilih file<input type="file" accept=".xls,.xlsx,.csv,.txt" hidden></label><details class="format"><summary>Format yang diharapkan</summary><p><b>Trial Balance</b> Accurate (Report &rarr; Trial Balance) untuk <b>bulan berjalan</b> atau bulan pembanding. Sertakan baris judul "From 01 … to …" agar bulannya terbaca otomatis.</p><table class="contoh"><tr><th>Account No</th><th>Account Name</th><th>Op Bal Debit</th><th>Op Bal Credit</th><th>Change Debit</th><th>Change Credit</th><th>End Bal Debit</th><th>End Bal Credit</th></tr><tr><td>11010200</td><td>Kas Kecil IDR</td><td>1677895,00</td><td>0,00</td><td>25500000,00</td><td>25275000,00</td><td>1902895,00</td><td>0,00</td></tr></table><p>Alternatif: sheet NR kertas kerja (kolom nomor akun + saldo per bulan).</p></details></div>
+            <div class="status"></div>
+          </div>
+          <div class="unggah-kotak" data-jenis="akl">
+            <div class="uk-kepala"><h3>Arus Kas Metode Langsung</h3><span class="badge ">opsional</span></div>
+            <p class="hint">Bila kosong, bab ini dilewati.</p>
+            <textarea class="tempel bisa-edit" rows="2" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel dari Excel"></textarea>
+            <div class="uk-aksi"><label class="btn kecil bisa-edit">atau pilih file<input type="file" accept=".xls,.xlsx,.csv,.txt" hidden></label><details class="format"><summary>Format yang diharapkan</summary><p>Ekspor laporan <b>Arus Kas per Bulan (Metode Langsung)</b> Accurate apa adanya: judul laporan, lalu baris kolom dan isi.</p><table class="contoh"><tr><th>Description</th><th>Agu 2025</th><th>Sep 2025</th></tr><tr><td>Arus Kas dari Aktivitas Operasi</td><td></td><td></td></tr><tr><td>&nbsp;&nbsp;Penjualan Tiket</td><td>4.878.671.396</td><td>4.352.969.392</td></tr></table></details></div>
+            <div class="status"></div>
+          </div>
+          <div class="unggah-kotak" data-jenis="aktl">
+            <div class="uk-kepala"><h3>Arus Kas Metode Tidak Langsung</h3><span class="badge ">opsional</span></div>
+            <p class="hint">Bila kosong, bab ini dilewati.</p>
+            <textarea class="tempel bisa-edit" rows="2" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel dari Excel"></textarea>
+            <div class="uk-aksi"><label class="btn kecil bisa-edit">atau pilih file<input type="file" accept=".xls,.xlsx,.csv,.txt" hidden></label><details class="format"><summary>Format yang diharapkan</summary><p>Ekspor <b>Arus Kas per Bulan (Metode Tak Langsung)</b> Accurate apa adanya.</p><table class="contoh"><tr><th>No. Akun</th><th>Nama No. Akun</th><th>Agu 2025</th><th>Sep 2025</th></tr><tr><td>17.02.02.00</td><td>Akumulasi Penyusutan - Kapal</td><td>500.046.850</td><td>500.046.850</td></tr></table></details></div>
+            <div class="status"></div>
+          </div>
+          <div class="unggah-kotak" data-jenis="hutang">
+            <div class="uk-kepala"><h3>Hutang Beredar</h3><span class="badge ">opsional</span></div>
+            <p class="hint">Bila kosong, bab ini dilewati.</p>
+            <textarea class="tempel bisa-edit" rows="2" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel dari Excel"></textarea>
+            <div class="uk-aksi"><label class="btn kecil bisa-edit">atau pilih file<input type="file" accept=".xls,.xlsx,.csv,.txt" hidden></label><details class="format"><summary>Format yang diharapkan</summary><p>Ekspor <b>Hutang Beredar</b> Accurate per akhir bulan berjalan.</p><table class="contoh"><tr><th>No. Faktur</th><th>Tgl Faktur</th><th>Jatuh Tempo</th><th>Nilai Faktur</th><th>Nilai Hutang</th><th>Umur</th></tr><tr><td>KPT/0708/VIII/2025</td><td>28 Agu 2025</td><td>04 Sep 2025</td><td>6.500.000</td><td>6.500.000</td><td>26 hari</td></tr></table></details></div>
+            <div class="status"></div>
+          </div>
         </div>
         <div id="tmsCek" class="info hidden"></div>
         <button class="btn primary" data-tmske="k3">Lanjut: data operasional &rarr;</button>
@@ -232,30 +264,44 @@
 
       <div class="card tab hidden" id="k3">
         <h2>Data operasional</h2>
-        <p class="hint">Data yang tidak ada di GL. Omset bulan-bulan yang ada di GL terisi otomatis (abu-abu).</p>
+        <p class="hint">Tempel langsung dari Excel: salin beberapa sel sekaligus, klik sel pertama di tabel di bawah, lalu tekan Ctrl+V. Sel akan terisi ke kanan dan ke bawah. Sel abu-abu terisi otomatis dari GL.</p>
         <div id="tmsOperasional"></div>
-        <button class="btn primary" data-tmske="k4">Lanjut: analisis &amp; alasan &rarr;</button>
+        <button class="btn primary" data-tmske="k4">Lanjut: laporan keuangan &rarr;</button>
       </div>
 
       <div class="card tab hidden" id="k4">
-        <h2>Analisis &amp; alasan</h2>
-        <p class="hint">Kalimat angka disusun otomatis seperti kertas kerja. Centang akun yang dibahas, lalu isi <b>alasan</b>. Klik <b>Pakai saran</b> untuk mengambil saran dari pola transaksi GL. Kalimat lain (margin, likuiditas, solvabilitas) bisa diedit langsung.</p>
-        <div id="tmsAnalisis"></div>
-        <button class="btn primary" data-tmske="k5">Lanjut: catatan &rarr;</button>
+        <h2>Laporan keuangan</h2>
+        <nav class="subtabs" id="tmsLapNav"></nav>
+        <div id="tmsLapIsi"></div>
+        <button class="btn primary" data-tmske="k5">Lanjut: analisis &amp; alasan &rarr;</button>
       </div>
 
       <div class="card tab hidden" id="k5">
-        <h2>Catatan</h2>
-        <p class="hint">Satu baris = satu butir catatan (bagian "4. Catatan"). Catatan dari ML sebelumnya untuk klien yang sama terbawa otomatis.</p>
-        <textarea id="tmsCatatan" rows="14"></textarea>
-        <button class="btn primary" data-tmske="k6">Lanjut: unduh Word &rarr;</button>
+        <h2>Analisis &amp; alasan</h2>
+        <div id="tmsAnalisis"></div>
+        <button class="btn primary" data-tmske="k6">Lanjut: catatan &rarr;</button>
       </div>
 
       <div class="card tab hidden" id="k6">
-        <h2>Unduh Word</h2>
+        <h2>Catatan</h2>
+        <div class="baris-isian">
+          <label class="cek"><input type="checkbox" id="asdpPakai"> Tampilkan catatan pelunasan Piutang ASDP</label>
+          <label>Piutang ASDP bulan berjalan (Rp)<input id="asdpNilai" inputmode="numeric"></label>
+          <label>Tanggal pelunasan<input id="asdpTanggal" type="date"></label>
+        </div>
+        <p class="hint" id="asdpInfo"></p>
+        <div id="asdpKalimat" class="kalimat"></div>
+        <label class="mt">Catatan lainnya (satu baris = satu butir; baris yang diawali spasi menjadi paragraf lanjutan tanpa butir)<textarea id="tmsCatatan" rows="12"></textarea></label>
+        <button class="btn kecil bisa-edit" id="catatanDefault">Kembalikan ke catatan standar</button>
+        <div class="mt"><button class="btn primary" data-tmske="k7">Lanjut: pratinjau &amp; unduh &rarr;</button></div>
+      </div>
+
+      <div class="card tab hidden" id="k7">
+        <h2>Pratinjau &amp; unduh</h2>
         <div id="tmsRingkas"></div>
-        <div class="toolbar"><button class="btn primary" id="tmsWord">Unduh Word (.docx)</button></div>
+        <div class="toolbar"><button class="btn primary" id="tmsWord">Unduh Word (.docx)</button><button class="btn" id="tmsPratinjauBtn">Tampilkan pratinjau dokumen</button></div>
         <p class="hint">Nomor halaman di Daftar Isi dihitung otomatis. Saat file dibuka, Word mungkin bertanya "perbarui field?"; pilih <b>Yes</b>.</p>
+        <div id="tmsPratinjau" class="pratinjau-halaman"></div>
       </div>
     </section>
   </main>

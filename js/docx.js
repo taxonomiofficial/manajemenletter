@@ -104,9 +104,18 @@
   }
   function P(b) {
     var def = { font: b.font, sz: b.sz, b: b.b, color: b.color };
-    var inner = (b.bm ? bookmark(b.bm) : '') + (b.label != null ? run({ teks: b.label }, def) + '<w:r>' + (rpr({}, def) ? '<w:rPr>' + rpr({}, def) + '</w:rPr>' : '') + '<w:tab/></w:r>' : '') + runsOf(b, def);
-    var bb = Object.assign({}, b);
-    if (b.label != null && !b.tabs && b.ind) bb.tabs = [{ pos: b.ind.left }];
+    var tabRun = '<w:r>' + (rpr({}, def) ? '<w:rPr>' + rpr({}, def) + '</w:rPr>' : '') + '<w:tab/></w:r>';
+    var bb = Object.assign({}, b), lbl = '';
+    if (b.labelKanan != null && b.ind) {
+      // label rata kanan (seperti penomoran romawi Word): tab kanan sebelum posisi teks
+      lbl = tabRun + run({ teks: b.labelKanan }, def) + tabRun;
+      bb.tabs = [{ val: 'right', pos: b.ind.left - 120 }, { pos: b.ind.left }];
+      bb.ind = { left: b.ind.left, hanging: b.ind.left - 200 };
+    } else if (b.label != null) {
+      lbl = run({ teks: b.label }, def) + tabRun;
+      if (!b.tabs && b.ind) bb.tabs = [{ pos: b.ind.left }];
+    }
+    var inner = (b.bm ? bookmark(b.bm) : '') + lbl + runsOf(b, def);
     return para(inner, pprOf(bb));
   }
 
@@ -141,7 +150,7 @@
     return '<w:tbl><w:tblPr><w:tblW w:w="' + total + '" w:type="dxa"/>' + (b.align ? '<w:jc w:val="' + b.align + '"/>' : '') + (b.indent ? '<w:tblInd w:w="' + b.indent + '" w:type="dxa"/>' : '') + borders +
       '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="' + (b.pad == null ? 70 : b.pad) + '" w:type="dxa"/><w:right w:w="' + (b.pad == null ? 70 : b.pad) + '" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
       '<w:tblGrid>' + kol.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>' + rows + '</w:tbl>' +
-      (b.noAfter ? '' : para('', '<w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="auto"/>'));
+      (b.noAfter ? '' : para('', '<w:spacing w:before="0" w:after="0" w:line="' + (b.spAfter || 120) + '" w:lineRule="auto"/>'));
   }
 
   /* ---------- tabel & blok sederhana (kompatibel versi lama) ---------- */
