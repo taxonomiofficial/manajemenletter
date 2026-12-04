@@ -84,6 +84,10 @@ begin
   return null;
 end $$;
 
+-- Fungsi trigger tidak boleh dipanggil langsung lewat API
+revoke execute on function public.ml_catat_log() from public, anon, authenticated;
+revoke execute on function public.ml_sebelum_ubah() from public, anon, authenticated;
+
 drop trigger if exists ml_sebelum_ubah on public.ml;
 create trigger ml_sebelum_ubah before insert or update on public.ml
   for each row execute function public.ml_sebelum_ubah();
