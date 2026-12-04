@@ -31,7 +31,69 @@
     return en[s] != null ? en[s] : -1;
   }
 
-  function kosong() { return { jenis: 'master', versi: 1, perusahaan: '', bulan: {}, uob: [], ambang: { harga: AMBANG.harga, qty: AMBANG.qty } }; }
+  function kosong() { return { jenis: 'master', versi: 1, perusahaan: '', bulan: {}, omset: {}, uob: [], ambang: { harga: AMBANG.harga, qty: AMBANG.qty } }; }
+  var ALIAS = { WB: 'WIHAN BAHARI', G8: 'GEMILANG 8', S77: 'SURYA 777', S777: 'SURYA 777', 'WIHAN': 'WIHAN BAHARI', 'GEMILANG': 'GEMILANG 8', 'SURYA': 'SURYA 777' };
+  function namaKapal(t) { var k = kunciKapal(t).replace(/\.$/, ''); return ALIAS[k] || (/^(WIHAN BAHARI|GEMILANG 8|SURYA 777)$/.test(k) ? k : null); }
+
+  /* ===================== Omset ===================== */
+  /** baca tabel omset dari Support Data: total per tahun (kolom tahun) & JUMLAH OMSET per kapal (kolom WB/G8/S77) */
+  function bacaOmset(sheets, cadThn) {
+    var total = {}, blokKapal = [];
+    Object.keys(sheets).forEach(function (n) {
+      var rows = sheets[n] || [];
+      for (var r = 0; r < rows.length; r++) {
+        var row = rows[r] || [], nxt = rows[r + 1] || [];
+        if (idxBulan(teks(nxt[0])) !== 0) continue;           // baris berikutnya harus Januari
+        var thnCol = [], kapCol = [];
+        row.forEach(function (v, j) {
+          if (j === 0) return;
+          var t = teks(v);
+          if (/^20\d\d(\.0)?$/.test(t)) thnCol.push({ j: j, y: Math.round(+t) });
+          else if (namaKapal(t)) kapCol.push({ j: j, k: namaKapal(t) });
+        });
+        if (thnCol.length >= 1 && !kapCol.length) {
+          thnCol.forEach(function (c) { var arr = total[c.y] = total[c.y] || []; for (var i = 0; i < 12; i++) { var rw = rows[r + 1 + i] || []; if (idxBulan(teks(rw[0])) !== i) break; arr[i] = angka(rw[c.j]); } });
+        } else if (kapCol.length >= 2) {
+          var b = { kap: kapCol, v: [] };
+          for (var i2 = 0; i2 < 12; i2++) { var rw2 = rows[r + 1 + i2] || []; if (idxBulan(teks(rw2[0])) !== i2) break; b.v.push(kapCol.map(function (c) { return angka(rw2[c.j]); })); }
+          blokKapal.push(b);
+        }
+      }
+    });
+    var out = {}, thnTotal = Object.keys(total).map(Number);
+    function p(y, i) { return y + '-' + ('0' + (i + 1)).slice(-2); }
+    var thnKapal = {};
+    blokKapal.forEach(function (b) {
+      // tahun = tahun total yang jumlah per bulannya cocok
+      var best = null, skor = -1;
+      thnTotal.forEach(function (y) {
+        var n = 0; b.v.forEach(function (vals, i) { var s = vals.reduce(function (a, v) { return a + (v || 0); }, 0), t = (total[y] || [])[i]; if (s && t && Math.abs(s - t) < 1) n++; });
+        if (n > skor) { skor = n; best = y; }
+      });
+      var y = skor > 0 ? best : cadThn;
+      thnKapal[y] = 1;
+      b.v.forEach(function (vals, i) { var o = out[p(y, i)] = out[p(y, i)] || {}; b.kap.forEach(function (c, j) { if (vals[j] != null && vals[j] !== 0) o[c.k] = vals[j]; }); });
+    });
+    thnTotal.forEach(function (y) {
+      (total[y] || []).forEach(function (v, i) { if (!v) return; var o = out[p(y, i)] = out[p(y, i)] || {}; if (!Object.keys(o).some(function (k) { return k !== '_TOTAL'; })) o._TOTAL = v; });
+    });
+    Object.keys(out).forEach(function (k) { if (!Object.keys(out[k]).length) delete out[k]; });
+    return out;
+  }
+  function omsetBulan(master, p) {
+    var o = (master.omset || {})[p] || {}, kap = Object.keys(o).filter(function (k) { return k !== '_TOTAL' && o[k] != null && o[k] !== ''; });
+    var tot = kap.length ? kap.reduce(function (a, k) { return a + (+o[k] || 0); }, 0) : (o._TOTAL != null && o._TOTAL !== '' ? +o._TOTAL : null);
+    return { kapal: o, total: tot, rinci: kap.length > 0 };
+  }
+  function gabungOmset(master, baru) {
+    var n = 0; master.omset = master.omset || {};
+    Object.keys(baru || {}).forEach(function (p) {
+      var o = master.omset[p] = master.omset[p] || {};
+      Object.keys(baru[p]).forEach(function (k) { var v = baru[p][k]; if (v == null || v === '') return; o[k] = v; n++; });
+      if (Object.keys(o).some(function (k) { return k !== '_TOTAL'; })) delete o._TOTAL;
+    });
+    return n;
+  }
   function sel(m, p, item, kapal) {
     var b = m.bulan[p] = m.bulan[p] || {}, it = b[item] = b[item] || {};
     return (it[kapal] = it[kapal] || {});
@@ -117,7 +179,9 @@
       Object.keys(b).forEach(function (it) { Object.keys(b[it]).forEach(function (k) { if (b[it][k].q || b[it][k].rp) ada = true; }); });
       if (!ada) delete hasil.bulan[p];
     });
-    return { bulan: hasil.bulan, nOli: nOli, nSolar: nSolar };
+    var thnFile2 = (String(namaFile || '').match(/20\d\d/) || [])[0];
+    var omset = bacaOmset(sheets, thnMaks || (thnFile2 ? +thnFile2 : new Date().getFullYear()));
+    return { bulan: hasil.bulan, nOli: nOli, nSolar: nSolar, omset: omset, nOmset: Object.keys(omset).length };
   }
 
   /** Jadwal Hutang UOB (sheet "Hutang UOB" kertas kerja): kolom Date & Outstanding */
@@ -185,7 +249,9 @@
   /* ===================== Penggabungan & perhitungan ===================== */
 
   function gabung(master, bulanBaru, opsi) {
-    opsi = opsi || {}; var n = 0;
+    opsi = opsi || {}; var n = 0, om = {};
+    Object.keys(bulanBaru || {}).forEach(function (p) { if (bulanBaru[p] && bulanBaru[p].omset && Object.keys(bulanBaru[p].omset).length) om[p] = bulanBaru[p].omset; });
+    n += gabungOmset(master, om);
     Object.keys(bulanBaru || {}).forEach(function (p) {
       ITEM.forEach(function (it) {
         var src = (bulanBaru[p] || {})[it.id] || {};
@@ -252,8 +318,9 @@
     var out = {}, op = d.operasional || {}, lt = op.bbmLiter || {}, oli = op.oli || {};
     if (!M || !d.prev || !d.cur) return out;
     [['p', d.prev], ['c', d.cur]].forEach(function (s) {
-      var p = s[1], b = out[p] = { solar: {}, sae40: {}, sae10: {} };
+      var p = s[1], b = out[p] = { solar: {}, sae40: {}, sae10: {}, omset: {} };
       M.kapal().forEach(function (k) {
+        var om = M.nilaiLR(p, T.AKUN.PENJUALAN, k); if (om) b.omset[kunciKapal(k)] = Math.round(om * 100) / 100;
         var rp = M.nilaiLR(p, T.AKUN.BBM, k), q = +((lt[k] || {})[s[0]]) || 0;
         if (rp || q) b.solar[kunciKapal(k)] = { q: q || null, rp: rp ? Math.round(rp * 100) / 100 : null, s: 'ml' };
         var o = (oli[k] || {})[s[0]] || {};
@@ -269,6 +336,6 @@
     ITEM: ITEM, AMBANG: AMBANG, AWALAN: AWALAN, kosong: kosong, kunciKapal: kunciKapal, isi: isi, next: next,
     bacaSupport: bacaSupport, bacaUOB: bacaUOB, bacaMutasiGudang: bacaMutasiGudang, bacaTempelVertikal: bacaTempelVertikal,
     gabung: gabung, kapalDi: kapalDi, periodeDi: periodeDi, nilai: nilai, seri: seri, peringatan: peringatan, kalimatPeringatan: kalimatPeringatan,
-    dariML: dariML, uobMap: uobMap
+    dariML: dariML, uobMap: uobMap, bacaOmset: bacaOmset, omsetBulan: omsetBulan, gabungOmset: gabungOmset, namaKapal: namaKapal
   };
 });

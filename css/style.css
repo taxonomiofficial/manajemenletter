@@ -260,3 +260,4 @@ table.kapal-tbl td.teks { width: 55%; }
 .ms-tabel input { width: 118px; }
 .ms-tabel input.kecil { width: 72px; }
 #tblOmset input { width: 112px; }
+.op-tabel td.dari-gl { background: #eaf2fd; color: #1d4f91; }

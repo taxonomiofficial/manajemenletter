@@ -31,33 +31,50 @@
     }
   }
 
+  /** batang semu 3D seperti grafik Excel di PDF contoh: sisi depan, sisi kanan lebih gelap, atap lebih terang */
+  function batang3D(g, x, y, w, h, warna) {
+    var dx = Math.max(3, w * 0.28), dy = dx * 0.7;
+    g.fillStyle = gelap(warna, 45); g.beginPath(); g.moveTo(x + w, y); g.lineTo(x + w + dx, y - dy); g.lineTo(x + w + dx, y + h - dy); g.lineTo(x + w, y + h); g.closePath(); g.fill();
+    g.fillStyle = shade(warna, 40); g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y - dy); g.lineTo(x + w + dx, y - dy); g.lineTo(x + w, y); g.closePath(); g.fill();
+    g.fillStyle = warna; g.fillRect(x, y, w, h);
+  }
+  function gelap(hex, pct) {
+    var n = parseInt(hex.slice(1), 16), r = Math.max(0, (n >> 16) - pct), gg = Math.max(0, ((n >> 8) & 255) - pct), b = Math.max(0, (n & 255) - pct);
+    return 'rgb(' + r + ',' + gg + ',' + b + ')';
+  }
   function omset(data) {
     if (typeof document === 'undefined') return null;
-    var W = 560, H = 330, s = siapkan(W, H), g = s.g;
+    var W = 600, H = 360, s = siapkan(W, H), g = s.g;
     var ada = data.seri.some(function (x) { return x.data.some(function (v) { return v; }); });
     if (!ada) return null;
-    g.fillStyle = '#404040'; g.font = 'bold 17px Calibri, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(data.judul, W / 2, 24);
-    var x0 = 92, x1 = W - 70, y0 = H - 92, y1 = 52;
-    var max = niceMax(Math.max.apply(null, data.seri.map(function (x) { return x.data.reduce(function (a, v) { return Math.max(a, +v || 0); }, 0); })));
-    sumbuY(g, x0, y0, y1, max, null);
-    g.fillStyle = '#595959'; g.font = '11px Calibri, Arial'; g.textAlign = 'left'; g.fillText('Rp', x0 - 60, y1 - 12);
-    var gw = (x1 - x0) / 12, bw = gw * 0.32;
+    g.fillStyle = '#000'; g.font = 'bold 20px Calibri, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(data.judul, W / 2, 30);
+    var x0 = 112, x1 = W - 74, y0 = H - 100, y1 = 64;
+    var tertinggi = Math.max.apply(null, data.seri.map(function (x) { return x.data.reduce(function (a, v) { return Math.max(a, +v || 0); }, 0); }));
+    // skala seperti Excel: kelipatan 1/2/2,5/5 × 10^n, sekitar 6 garis bantu
+    var kasar = tertinggi / 7, p10 = Math.pow(10, Math.floor(Math.log10(kasar))), st = [1, 2, 2.5, 5, 10].map(function (f) { return f * p10; }).filter(function (v) { return v >= kasar; })[0];
+    var max = Math.ceil(tertinggi * 1.04 / st) * st;
+    g.font = '12px Calibri, Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (var v = 0; v <= max + 1; v += st) {
+      var y = Math.round(y0 - (v / max) * (y0 - y1)) + 0.5;
+      g.strokeStyle = v === 0 ? '#8c8c8c' : '#d0d0d0'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+      g.fillStyle = '#262626'; g.fillText(ribuan(v), x0 - 8, y);
+    }
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#262626'; g.font = '13px Calibri, Arial'; g.textAlign = 'left'; g.fillText('Rp', x0 - 66, y1 - 14);
+    var gw = (x1 - x0) / 12, bw = gw * 0.3;
     for (var m = 0; m < 12; m++) {
       data.seri.forEach(function (sr, i) {
-        var v = sr.data[m]; if (!v) return;
-        var h = (v / max) * (y0 - y1), x = x0 + m * gw + gw / 2 - bw + i * bw;
-        var grd = g.createLinearGradient(x, 0, x + bw, 0); grd.addColorStop(0, WARNA_BAR[i]); grd.addColorStop(0.5, shade(WARNA_BAR[i], 25)); grd.addColorStop(1, WARNA_BAR[i]);
-        g.fillStyle = grd; g.fillRect(x, y0 - h, bw - 1.5, h);
+        var val = sr.data[m]; if (!val) return;
+        var h = (val / max) * (y0 - y1), x = x0 + m * gw + gw * 0.14 + i * (bw + 1);
+        batang3D(g, x, y0 - h, bw, h, WARNA_BAR[i]);
       });
-      g.save(); g.translate(x0 + m * gw + gw / 2 + 4, y0 + 8); g.rotate(-Math.PI / 4); g.fillStyle = '#595959'; g.font = '11px Calibri, Arial'; g.textAlign = 'right'; g.fillText(BLN_PANJANG[m], 0, 0); g.restore();
+      g.save(); g.translate(x0 + m * gw + gw / 2 + 2, y0 + 10); g.rotate(Math.PI / 3.6); g.fillStyle = '#262626'; g.font = '12px Calibri, Arial'; g.textAlign = 'left'; g.fillText(BLN_PANJANG[m], 0, 0); g.restore();
     }
-    g.strokeStyle = '#bfbfbf'; g.beginPath(); g.moveTo(x0, y0 + 0.5); g.lineTo(x1, y0 + 0.5); g.stroke();
-    g.fillStyle = '#595959'; g.font = '11px Calibri, Arial'; g.textAlign = 'left'; g.fillText('Bulan', x1 + 12, y0 + 10);
-    var lx = W / 2 - 50;
-    data.seri.forEach(function (sr, i) { g.fillStyle = WARNA_BAR[i]; g.fillRect(lx + i * 60, H - 22, 9, 9); g.fillStyle = '#595959'; g.textAlign = 'left'; g.fillText(sr.nama, lx + i * 60 + 13, H - 17); });
+    g.fillStyle = '#262626'; g.font = '13px Calibri, Arial'; g.textAlign = 'left'; g.fillText('Bulan', x1 + 14, y0 + 30);
+    var lx = W / 2 - data.seri.length * 34;
+    data.seri.forEach(function (sr, i) { g.fillStyle = WARNA_BAR[i]; g.fillRect(lx + i * 70, H - 24, 10, 10); g.fillStyle = '#262626'; g.font = '13px Calibri, Arial'; g.textAlign = 'left'; g.fillText(sr.nama, lx + i * 70 + 15, H - 15); });
     return png(s.c, W, H);
   }
-
   function kapal(data) {
     if (typeof document === 'undefined') return null;
     if (!data.seri.length) return null;
@@ -67,8 +84,12 @@
     var max = niceMax(Math.max.apply(null, data.seri.map(function (x) { return x.data.reduce(function (a, v) { return Math.max(a, +v || 0); }, 0); })));
     sumbuY(g, x0, y0, y1, max, x1);
     var gw = (x1 - x0) / 12;
-    g.font = '10px Calibri, Arial'; g.fillStyle = '#595959'; g.textAlign = 'center';
-    for (var m = 0; m < 12; m++) g.fillText(BLN_PENDEK[m], x0 + m * gw + gw / 2, y0 + 14);
+    // garis bantu vertikal per bulan agar titik tiap bulan mudah dibaca
+    g.strokeStyle = '#d9d9d9'; g.lineWidth = 1; g.setLineDash([3, 3]);
+    for (var m0 = 0; m0 < 12; m0++) { var gx = Math.round(x0 + m0 * gw + gw / 2) + 0.5; g.beginPath(); g.moveTo(gx, y1); g.lineTo(gx, y0); g.stroke(); }
+    g.setLineDash([]);
+    g.font = 'bold 11px Calibri, Arial'; g.fillStyle = '#404040'; g.textAlign = 'center';
+    for (var m = 0; m < 12; m++) g.fillText(BLN_PENDEK[m], x0 + m * gw + gw / 2, y0 + 15);
     data.seri.forEach(function (sr, i) {
       var col = WARNA_LINE[i % WARNA_LINE.length];
       g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); var on = false;

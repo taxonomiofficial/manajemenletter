@@ -9,6 +9,15 @@
   var KRITIS = '#d03b3b';
 
   function rb(n, dec) { return T.ribuan(n || 0, dec || 0); }
+  /** gambar ulang setelah event selesai, lalu kembalikan fokus ke sel yang sedang dituju pengguna */
+  function nanti(fn) {
+    setTimeout(function () {
+      var a = document.activeElement, sel = null;
+      if (a && a.tagName === 'INPUT' && a.closest('#msIsi')) sel = a.dataset.om ? 'input[data-om="' + a.dataset.om + '"]' : a.dataset.r != null ? '#' + a.closest('table').id + ' input[data-r="' + a.dataset.r + '"][data-c="' + a.dataset.c + '"]' : null;
+      var y = window.scrollY; fn(); window.scrollTo(0, y);
+      var b = sel && document.querySelector(sel); if (b) b.focus();
+    }, 0);
+  }
   function bl(p) { return E.BULAN[+p.slice(5, 7) - 1].slice(0, 3) + ' ' + p.slice(2, 4); }
   function blPanjang(p) { return E.BULAN[+p.slice(5, 7) - 1] + ' ' + p.slice(0, 4); }
   function sama(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
@@ -31,7 +40,7 @@
   var antre = Promise.resolve();
   function tulis(row, per, data) {
     data.identitas = { klien: klienMaster(per) }; data.perusahaan = per;
-    if (!row) return A.ST.buat({ judul: 'Master BBM & Pelumas – ' + per, data: data });
+    if (!row) return A.ST.buat({ judul: 'Master BBM, Pelumas & Omset – ' + per, data: data });
     return A.ST.simpan({ id: row.id, judul: row.judul, diperbarui: row.diperbarui, data: data }).then(function (r) { row.diperbarui = r.diperbarui; return row; });
   }
   function simpan() {
@@ -75,7 +84,7 @@
       var r = cariRow(per, list);
       return (r ? A.ST.ambil(r.id) : Promise.resolve(null)).then(function (row) {
         MS.per = per; MS.row = row ? { id: row.id, judul: row.judul, diperbarui: row.diperbarui } : null;
-        MS.data = row ? row.data : X.kosong(); MS.data.bulan = MS.data.bulan || {}; MS.data.uob = MS.data.uob || []; MS.data.ambang = MS.data.ambang || { harga: X.AMBANG.harga, qty: X.AMBANG.qty };
+        MS.data = row ? row.data : X.kosong(); MS.data.bulan = MS.data.bulan || {}; MS.data.omset = MS.data.omset || {}; MS.data.uob = MS.data.uob || []; MS.data.ambang = MS.data.ambang || { harga: X.AMBANG.harga, qty: X.AMBANG.qty };
         MS.kotor = false; status(row ? 'Tersimpan ' + A.waktu(row.diperbarui) : 'Belum ada data master untuk perusahaan ini');
         $('msReadonly').classList.toggle('hidden', A.bisaEdit());
         render();
@@ -102,9 +111,13 @@
       '<label class="inline"><input type="checkbox" id="msSemua"' + (MS.semua ? ' checked' : '') + '> tampilkan semua bulan</label></div></div>' +
       '<p class="hint">Format vertikal: satu baris per bulan, kolom Liter dan Rp per kapal. Bisa tempel dari Excel (klik sel pertama lalu Ctrl+V). Harga rata-rata = Rp ÷ liter.</p><div id="msTabel"></div>' +
       (ro ? '' : '<div class="ms-tambah"><label class="inline">Tambah bulan <input type="month" id="msBulanBaru"></label> <button class="btn kecil" id="msTambahBulan">Tambah</button></div>') + '</div>';
+    var thnOm = {}; Object.keys(MS.data.omset).forEach(function (p) { thnOm[p.slice(0, 4)] = 1; }); var yNow = new Date().getFullYear(); thnOm[yNow] = 1;
+    var thnList = Object.keys(thnOm).sort(); if (!MS.thnOmset) MS.thnOmset = String(Math.max.apply(null, Object.keys(MS.data.omset).map(function (p) { return +p.slice(0, 4); }).concat([yNow])));
+    h += '<div class="card"><div class="judul-baris"><h3>Omset per kapal (Master Omset)</h3><div class="ms-kontrol"><label class="inline">Tahun <select id="msThnOmset">' + thnList.map(function (y) { return '<option' + (y === MS.thnOmset ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label></div></div>' +
+      '<p class="hint">Sumber grafik "Perbandingan Omset" dan "Omzet per Kapal" di semua ML perusahaan ini. Satu baris per bulan, kolom per kapal (bisa tempel dari tabel JUMLAH OMSET di Excel). Total = jumlah kapal; kolom Total hanya bisa diisi untuk bulan tanpa rincian kapal. Kosongkan sel untuk menghapus.</p><div id="msOmset"></div></div>';
     h += '<div class="card' + (ro ? ' hidden' : '') + '"><h3>Sumber data</h3><div class="ms-sumber">' +
       '<div class="unggah-kotak"><h3>Dari Management Letter</h3><p class="hint">Mengumpulkan liter solar &amp; pelumas (tab 3) dan Rp solar (GL) dari semua ML perusahaan ini. Isian manual di master tidak ditimpa.</p><button class="btn kecil" id="msTarik">Tarik dari semua ML</button><div class="status" id="msTarikStatus"></div></div>' +
-      '<div class="unggah-kotak"><h3>Support Data (Excel)</h3><p class="hint">File seperti <i>Support Data_PENJUALAN</i>: sheet <b>OLI</b> (blok per bulan: Oli SAE 40 / SAE 10, Qty &amp; Rp per kapal) dan sheet <b>TABEL</b> bagian <b>SOLAR</b> (Nominal &amp; Liter).</p><label class="btn kecil">Pilih file<input type="file" id="msFileSupport" accept=".xls,.xlsx" hidden></label><div class="status" id="msSupportStatus"></div></div>' +
+      '<div class="unggah-kotak"><h3>Support Data (Excel)</h3><p class="hint">File seperti <i>Support Data_PENJUALAN</i>: sheet <b>OLI</b> (blok per bulan: Oli SAE 40 / SAE 10, Qty &amp; Rp per kapal) dan sheet <b>TABEL</b> bagian <b>SOLAR</b> (Nominal &amp; Liter), serta tabel <b>JUMLAH OMSET</b> per kapal dan total omset per tahun.</p><label class="btn kecil">Pilih file<input type="file" id="msFileSupport" accept=".xls,.xlsx" hidden></label><div class="status" id="msSupportStatus"></div></div>' +
       '<div class="unggah-kotak"><h3>Mutasi gudang Accurate</h3><p class="hint"><i>Ringkasan Mutasi per Gudang per Barang</i>: kolom <b>Kts. Keluar</b> solar per gudang kapal diisi sebagai liter solar bulan tersebut.</p><label class="btn kecil">Pilih file<input type="file" id="msFileMutasi" accept=".xls,.xlsx,.csv" hidden></label><div class="status" id="msMutasiStatus"></div></div>' +
       '</div></div>';
     h += '<div class="card"><div class="judul-baris"><h3>Jadwal Hutang UOB (SGD)</h3>' + (ro ? '' : '<label class="btn kecil">Unggah kertas kerja (sheet Hutang UOB)<input type="file" id="msFileUOB" accept=".xls,.xlsx" hidden></label>') + '</div>' +
@@ -114,7 +127,7 @@
     if ($('msRentang')) $('msRentang').value = String(MS.rentang == null ? 12 : MS.rentang);
     if ($('msTampil')) $('msTampil').value = MS.tampil || 'total';
     if (per.length) gambar();
-    rPeringatan(); rTabel(); rUOB();
+    rPeringatan(); rTabel(); rOmset(); rUOB();
     if (ro) document.querySelectorAll('#msIsi input:not([type=checkbox]):not(#msRentang), #msIsi textarea').forEach(function (el) { if (el.id !== 'msSemua') el.disabled = true; });
   }
 
@@ -210,7 +223,7 @@
     MS.kapal = kapal;
     var per = X.periodeDi(MS.data); if (!MS.semua) per = per.slice(-12);
     var it = MS.item, ro = !A.bisaEdit();
-    var h = '<div class="tablewrap"><table class="op-tabel ms-tabel"><tr><th rowspan="2">Bulan</th>' + kapal.map(function (k) { return '<th colspan="2">' + esc(T.judulKapal(k)) + '</th>'; }).join('') + '<th colspan="3">Total</th><th rowspan="2">Δ harga</th>' + (ro ? '' : '<th rowspan="2"></th>') + '</tr><tr>' +
+    var h = '<div class="tablewrap"><table class="op-tabel ms-tabel" id="msTblRiwayat"><tr><th rowspan="2">Bulan</th>' + kapal.map(function (k) { return '<th colspan="2">' + esc(T.judulKapal(k)) + '</th>'; }).join('') + '<th colspan="3">Total</th><th rowspan="2">Δ harga</th>' + (ro ? '' : '<th rowspan="2"></th>') + '</tr><tr>' +
       kapal.map(function () { return '<th>Liter</th><th>Rp</th>'; }).join('') + '<th>Liter</th><th>Rp</th><th>Rp/liter</th></tr>';
     per.forEach(function (p, r) {
       var b = ((MS.data.bulan[p] || {})[it]) || {}, tot = X.nilai(MS.data, p, it), sbl = X.nilai(MS.data, T.prevPeriod(p), it);
@@ -244,7 +257,7 @@
     if (t.dataset.uob != null) { var x = MS.data.uob[+t.dataset.uob]; x.sgd = t.value.trim() === '' ? null : E.parseNumber(t.value); ubah(); rUOB(); return; }
     if (t.type === 'file') { var f = t.files[0]; t.value = ''; if (f) bacaFile(t.id, f); }
   });
-  function segarkan() { var y = window.scrollY; rTabel(); rPeringatan(); gambar(); window.scrollTo(0, y); }
+  function segarkan() { nanti(function () { rTabel(); rPeringatan(); gambar(); }); }
   $('msIsi').addEventListener('paste', function (e) {
     var t = e.target;
     if (t.id === 'msTempelUOB') {
@@ -282,6 +295,54 @@
     if (t.id === 'msTarik') tarikML();
   });
 
+  /* ---------- master omset ---------- */
+  function rOmset() {
+    var box = $('msOmset'); if (!box) return;
+    var Y = +MS.thnOmset, th = [Y - 1, Y], ro = !A.bisaEdit();
+    var set = {}; Object.keys(MS.data.omset).forEach(function (p) { Object.keys(MS.data.omset[p]).forEach(function (k) { if (k !== '_TOTAL') set[k] = 1; }); });
+    var urut = ['WIHAN BAHARI', 'GEMILANG 8', 'SURYA 777'], kapal = urut.concat(Object.keys(set).filter(function (k) { return urut.indexOf(k) < 0; }).sort()), nk = kapal.length;
+    MS.kapalOmset = kapal;
+    function singk(k) { return { 'WIHAN BAHARI': 'WB', 'GEMILANG 8': 'G8', 'SURYA 777': 'S777' }[k] || T.judulKapal(k); }
+    var h = '<div class="tablewrap"><table class="op-tabel ms-tabel" id="msTblOmset"><tr><th rowspan="2">Bulan</th>' + th.map(function (t) { return '<th colspan="' + (nk + 1) + '">' + t + '</th>'; }).join('') + '</tr><tr>' +
+      th.map(function () { return kapal.map(function (k) { return '<th>' + esc(singk(k)) + '</th>'; }).join('') + '<th>Total</th>'; }).join('') + '</tr>';
+    var jml = th.map(function () { return kapal.map(function () { return 0; }).concat([0]); });
+    E.BULAN.forEach(function (b, i) {
+      h += '<tr><td class="kiri">' + b + '</td>' + th.map(function (t, ti) {
+        var p = t + '-' + ('0' + (i + 1)).slice(-2), ob = X.omsetBulan(MS.data, p), o = ob.kapal;
+        if (ob.total != null) jml[ti][nk] += ob.total;
+        return kapal.map(function (k, ki) { var v = o[k]; if (v) jml[ti][ki] += +v; return '<td><input data-om="' + p + '|' + esc(k) + '" data-r="' + i + '" data-c="' + (ti * (nk + 1) + ki) + '" value="' + (v == null || v === '' ? '' : rb(v)) + '"' + (ro ? ' disabled' : '') + '></td>'; }).join('') +
+          '<td><input data-om="' + p + '|_TOTAL" data-r="' + i + '" data-c="' + (ti * (nk + 1) + nk) + '" class="' + (ob.rinci ? 'auto' : '') + '" value="' + (ob.total == null ? '' : rb(ob.total)) + '"' + (ob.rinci || ro ? ' readonly' : '') + ' title="' + (ob.rinci ? 'jumlah kapal' : 'total tanpa rincian kapal') + '"></td>';
+      }).join('') + '</tr>';
+    });
+    h += '<tr class="tot"><td class="kiri">Jumlah</td>' + jml.map(function (a) { return a.map(function (v) { return '<td class="n">' + rb(v) + '</td>'; }).join(''); }).join('') + '</tr></table></div>';
+    box.innerHTML = h;
+  }
+  function setOmset(inp, teks) {
+    if (inp.readOnly) return;
+    var pk = inp.dataset.om.split('|'), p = pk[0], k = pk[1], v = String(teks).trim() === '' ? null : E.parseNumber(teks);
+    var o = MS.data.omset[p] = MS.data.omset[p] || {};
+    if (v == null) delete o[k]; else o[k] = v;
+    if (k !== '_TOTAL' && Object.keys(o).some(function (x) { return x !== '_TOTAL'; })) delete o._TOTAL;
+    if (!Object.keys(o).length) delete MS.data.omset[p];
+  }
+  $('msIsi').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'msThnOmset') { MS.thnOmset = t.value; rOmset(); return; }
+    if (t.dataset.om) { setOmset(t, t.value); ubah(); nanti(rOmset); }
+  });
+  $('msIsi').addEventListener('paste', function (e) {
+    var t = e.target; if (!t.dataset.om) return;
+    var teks = (e.clipboardData || window.clipboardData).getData('text/plain');
+    if (!/[\t\n]/.test(teks.trim())) return;
+    e.preventDefault();
+    var r0 = +t.dataset.r, c0 = +t.dataset.c;
+    teks.replace(/\r/g, '').replace(/\n$/, '').split('\n').forEach(function (b, i) {
+      var sl = b.split('\t'); if (sl.length > 1 && /[a-z]/i.test(sl[0])) sl = sl.slice(1);
+      sl.forEach(function (v, j) { var x = document.querySelector('#msTblOmset input[data-r="' + (r0 + i) + '"][data-c="' + (c0 + j) + '"]'); if (x) setOmset(x, v); });
+    });
+    ubah(); nanti(rOmset);
+  });
+
   /* ---------- sumber data ---------- */
   function tarikML() {
     var st = $('msTarikStatus'); st.textContent = 'Mengumpulkan…';
@@ -308,10 +369,10 @@
     window.TMSUI.bacaWorkbook(f).then(function (sh) {
       if (id === 'msFileSupport') {
         var r = X.bacaSupport(sh, f.name);
-        if (!r.nOli && !r.nSolar) throw new Error('Tidak menemukan blok OLI (Oli SAE 40/10) maupun blok SOLAR (Nominal/Liter).');
-        var n = X.gabung(MS.data, r.bulan, { jangan: true });
+        if (!r.nOli && !r.nSolar && !r.nOmset) throw new Error('Tidak menemukan blok OLI (Oli SAE 40/10) maupun blok SOLAR (Nominal/Liter).');
+        var n = X.gabung(MS.data, r.bulan, { jangan: true }) + X.gabungOmset(MS.data, r.omset);
         ubah(); render();
-        $('msSupportStatus').innerHTML = '<span class="cek-ok">✓ ' + Object.keys(r.bulan).length + ' bulan terbaca (' + r.nOli + ' isian pelumas, ' + r.nSolar + ' isian solar); ' + n + ' isian masuk ke master.</span> <span class="hint">Bulan di blok SOLAR tanpa tahun; tahun ditentukan mundur dari bulan terakhir. Periksa tabel riwayat.</span>';
+        $('msSupportStatus').innerHTML = '<span class="cek-ok">✓ ' + Object.keys(r.bulan).length + ' bulan terbaca (' + r.nOli + ' isian pelumas, ' + r.nSolar + ' isian solar, omset ' + r.nOmset + ' bulan); ' + n + ' isian masuk ke master.</span> <span class="hint">Bulan di blok SOLAR tanpa tahun; tahun ditentukan mundur dari bulan terakhir. Periksa tabel riwayat.</span>';
       } else if (id === 'msFileMutasi') {
         var hasil = null;
         Object.keys(sh).forEach(function (n) { if (hasil) return; try { hasil = X.bacaMutasiGudang(sh[n]); } catch (e) { /* lewati */ } });

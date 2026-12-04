@@ -129,10 +129,13 @@
 
   var CATATAN_DEFAULT = [
     'Hutang Lain merupakan hutang kepada Pak Win/ Pak Johan atas transaksi yang menggunakan uang Pak Johan/ Pak Win terlebih dahulu, seperti listrik pajajaran, dll; serta atas transaksi ayat silang seperti saat pengeluaran uang untuk pembayaran hutang bca ke rekening Bu Leny pada akhir bulan padahal uang tersebut digunakan untuk hutang pada bulan depannya. Atas hutang kepada Pak Winarto/ Pak Johan untuk pembayaran biaya operasional perusahaan akan dikenai bunga 0% per bulan.',
-    'Hutang Pinjaman Pak Winarto meningkat sebesar Rp 21.290.677.155 dikarenakan adanya penjualan asset Pak Winarto untuk melunasi hutang Panin. Disisi lain pembayaran ke Broker atas pembelian Kapal Revo 8 merupakan pengembalian pinjaman Pak Winarto sebesar Rp 16,2 M sehingga penambahan hutang pinjaman pak Winarto adalah sebesar Rp 5,08 M. Atas hutang pinjaman pak Win pada Tahun 2022 dikenakan bunga sebesar 5% per tahun s.d. bulan September 2023, menjadi 4,5% per Tahun mulai bulan September 2023, dan menjadi 5% per tahun mulai September 2025.',
-    '    Beban dan utang bunga pada pemegang saham diakui mulai bulan September 2021 saat pak Win telah melunasi utang Panin dan menjadi Utang TMS ke pemegang saham (hutang pinjaman pak Winarto). Utang bunga yang terkait pinjaman ini yang belum dibayar diakui utang pada akun Hutang Pinjaman Pak Winarto juga.',
+    'Hutang Pinjaman Pak Winarto meningkat sebesar Rp 21.290.677.155 dikarenakan adanya penjualan asset Pak Winarto untuk melunasi hutang Panin. Disisi lain pembayaran ke Broker atas pembelian Kapal Revo 8 merupakan pengembalian pinjaman Pak Winarto sebesar Rp 16,2 M sehingga penambahan hutang pinjaman pak Winarto adalah sebesar Rp 5,08 M. Atas hutang pinjaman pak Win pada Tahun 2022 dikenakan bunga sebesar 5% per tahun s.d. bulan Juli 2023 dan menjadi 4,5% per Tahun mulai bulan Juli 2023.',
+    '    Beban dan utang bunga pada pemegang saham diakui mulai bulan Juli 2021 saat pak Win telah melunasi utang Panin dan menjadi Utang TMS ke pemegang saham (hutang pinjaman pak Winarto). Utang bunga yang terkait pinjaman ini yang belum dibayar diakui utang pada akun Hutang Pinjaman Pak Winarto juga.',
     'Biaya Operasional kapal merupakan biaya untuk uang makan anak buah kapal.'
   ].join('\n');
+  /** teks catatan standar versi sebelumnya: bila ML masih memakai salah satunya, diganti otomatis dengan standar terbaru */
+  var CATATAN_LAMA = [CATATAN_DEFAULT.replace('s.d. bulan Juli 2023 dan menjadi 4,5% per Tahun mulai bulan Juli 2023.', 's.d. bulan September 2023, menjadi 4,5% per Tahun mulai bulan September 2023, dan menjadi 5% per tahun mulai September 2025.').replace('mulai bulan Juli 2021 saat', 'mulai bulan September 2021 saat')];
+  function catatanStandar(teks) { return teks == null || CATATAN_LAMA.indexOf(String(teks).replace(/\r/g, '')) >= 0 ? CATATAN_DEFAULT : teks; }
   var AKUN_ASDP = '12020105';
   function asdpDefault(M, d) {
     var c = d.cur, y = +c.slice(0, 4), m = +c.slice(5, 7) + 1; if (m > 12) { m = 1; y++; }
@@ -250,7 +253,8 @@
   function num(n, dec) { return T.ribuan(n, dec || 0); }
   function numP(n, dec) { return n < 0 ? '(' + T.ribuan(-n, dec || 0) + ')' : T.ribuan(n, dec || 0); }
   function skala(kol, lebar) { var t = kol.reduce(function (a, b) { return a + b; }, 0); return kol.map(function (w) { return Math.floor(w / t * lebar); }); }
-  var HEADT = { font: F_BODY, sz: 9, b: true, align: 'tengah', valign: 'center' };
+  var SZ_TABEL = 10;   // ukuran huruf tabel di narasi (omset, trip, BBM, pelumas, rincian)
+  var HEADT = { font: F_BODY, sz: SZ_TABEL, b: true, align: 'tengah', valign: 'center' };
   function hc(t, o) { return Object.assign({ teks: t }, HEADT, o || {}); }
 
   /* ---- tabel-tabel bagian A (dimulai sejajar dengan teks paragraf di atasnya) ---- */
@@ -267,7 +271,8 @@
       rows.push({ cells: barisOmset(T.judulKapal(k), op, oc, bp, bc) });
     });
     rows.push({ b: true, cells: barisOmset('Total', tot.op, tot.oc, tot.bp, tot.bc) });
-    return { t: 'T', kol: skala([1150, 1150, 1150, 800, 1120, 680, 1120, 680, 800], LEBAR_TEKS - x), grid: true, font: F_BODY, sz: 8.5, rows: rows, indent: x, pad: 45, spAfter: 200 };
+    var xi = 0;   // huruf 10 pt: tabel selebar margin agar angka & persen tidak terlipat
+    return { t: 'T', kol: skala([1150, 1290, 1290, 740, 1290, 740, 1290, 740, 740], LEBAR_TEKS - xi), grid: true, font: F_BODY, sz: SZ_TABEL, rows: rows, indent: xi, pad: 30, spAfter: 200 };
   }
   function barisOmset(nm, op, oc, bp, bc) {
     function c(t) { return { teks: t, align: 'kanan' }; }
@@ -287,7 +292,7 @@
       rows.push({ cells: [{ teks: T.judulKapal(k) }].concat(a.map(function (v, i) { return { teks: v ? String(v) : '', align: 'kanan', b: i === 3 || i === 7 }; })) });
     });
     rows.push({ b: true, cells: [{ teks: 'Total' }].concat(tot.map(function (v) { return { teks: v ? String(v) : '-', align: 'kanan' }; })) });
-    return { t: 'T', kol: skala([1500, 800, 800, 800, 800, 800, 800, 800, 800], Math.min(LEBAR_TEKS - x, 8000)), grid: true, font: F_BODY, sz: 9, rows: rows, indent: x, pad: 45, spAfter: 200 };
+    return { t: 'T', kol: skala([1500, 800, 800, 800, 800, 800, 800, 800, 800], Math.min(LEBAR_TEKS - x, 8000)), grid: true, font: F_BODY, sz: SZ_TABEL, rows: rows, indent: x, pad: 40, spAfter: 200 };
   }
   function tabelBBM(M, d, x) {
     var P = d.prev, C = d.cur, kapal = M.kapal(), lt = (d.operasional || {}).bbmLiter || {};
@@ -303,7 +308,7 @@
       rows.push({ cells: [{ teks: T.judulKapal(k) }, c(num(bp)), c(num(lp)), c(num(bc)), c(num(lc)), c(numP(bc - bp)), c(numP(lc - lp))] });
     });
     rows.push({ b: true, cells: [{ teks: 'Total' }, c(num(tot[0])), c(num(tot[1])), c(num(tot[2])), c(num(tot[3])), c(numP(tot[2] - tot[0])), c(numP(tot[3] - tot[1]))] });
-    return { t: 'T', kol: skala([1300, 1350, 950, 1350, 950, 1350, 950], LEBAR_TEKS - x), grid: true, font: F_BODY, sz: 9, rows: rows, indent: x, pad: 45, spAfter: 200 };
+    return { t: 'T', kol: skala([1300, 1350, 950, 1350, 950, 1350, 950], LEBAR_TEKS - x), grid: true, font: F_BODY, sz: SZ_TABEL, rows: rows, indent: x, pad: 40, spAfter: 200 };
   }
   function tabelOli(M, d, x) {
     var P = d.prev, C = d.cur, kapal = M.kapal(), oli = (d.operasional || {}).oli || {};
@@ -321,25 +326,24 @@
       rows.push({ b: true, cells: [{ teks: 'Total' }].concat([].concat.apply([], kapal.map(function (k, i) { return [{ teks: num(tq[i]), align: 'kanan' }, { teks: num(trp[i], 2), align: 'kanan' }]; }))) });
     });
     var kol = [1400]; kapal.forEach(function () { kol.push(900, 1500); });
-    return { t: 'T', kol: skala(kol, LEBAR_TEKS - x), grid: true, font: F_BODY, sz: 9, rows: rows, indent: x, pad: 45, spAfter: 200 };
+    return { t: 'T', kol: skala(kol, LEBAR_TEKS - x), grid: true, font: F_BODY, sz: SZ_TABEL, rows: rows, indent: x, pad: 40, spAfter: 200 };
   }
   /** Rincian transaksi GL bulan berjalan, gaya laporan Accurate, dimulai sejajar teks butir */
   function tabelRincian(M, no, p, maks, x) {
     var rows = M.rincian(p, no), tampil = rows.slice(0, maks || 15);
-    var lebar = LEBAR_TEKS - x, kol = skala([1100, 4950, 1550, 950], lebar);
-    var maxChar = Math.floor(kol[1] / 86);  // perkiraan jumlah karakter Arial 7,5 pt yang muat satu baris
-    var h = { font: F_LAP, sz: 8, b: true, color: NAVY, bottom: 1, bottomColor: '000000' };
+    var lebar = LEBAR_TEKS - x, kol = skala([1250, 4400, 1650, 700], lebar);
+    var maxChar = Math.floor(kol[1] / 112) * 2;  // perkiraan karakter Arial 10 pt, maksimal dua baris
+    var h = { font: F_LAP, sz: 10, b: true, color: NAVY, bottom: 1, bottomColor: '000000' };
     var out = [{ header: true, cells: [Object.assign({ teks: 'Date', align: 'tengah' }, h), Object.assign({ teks: 'Description', align: 'tengah' }, h), Object.assign({ teks: 'Debit Amount', align: 'kanan' }, h), Object.assign({ teks: 'Dept. No.', align: 'tengah' }, h)] },
       { cells: [{ teks: T.titik(no), b: true, span: 4 }] }];
     tampil.forEach(function (r) {
       var ket0 = String(r.ket).replace(/\s+/g, ' ').trim();
       var ket = ket0.length > maxChar ? ket0.slice(0, maxChar).replace(/\s+\S*$/, '') : ket0;
-      var _x = r.ket.length > maxChar ? r.ket.slice(0, maxChar).replace(/\s+\S*$/, '') : r.ket;
       out.push({ cells: [{ teks: T.tglPendek(r.tgl), align: 'kanan' }, { teks: ket }, { teks: T.ribuan(r.nilai, 2), align: 'kanan', color: r.nilai < 0 ? MERAH : null }, { teks: T.DEPT_SINGKAT[String(r.dept).toUpperCase()] || r.dept, align: 'tengah' }] });
     });
     var s = rows.reduce(function (a, r) { return a + r.nilai; }, 0);
-    out.push({ cells: [{ teks: '' }, { teks: rows.length > tampil.length ? '(' + tampil.length + ' transaksi terbesar dari ' + rows.length + ')' : '', sz: 7, color: '666666', i: true }, { teks: T.ribuan(s, 2), align: 'kanan', b: true, color: NAVY, top: 1 }, { teks: '' }] });
-    return { t: 'T', kol: kol, grid: false, font: F_LAP, sz: 7.5, rows: out, indent: x, pad: 40, spAfter: 240, cellSp: { before: 0, after: 0, line: 240 } };
+    out.push({ cells: [{ teks: '' }, { teks: rows.length > tampil.length ? '(' + tampil.length + ' transaksi terbesar dari ' + rows.length + ')' : '', sz: 9, color: '666666', i: true }, { teks: T.ribuan(s, 2), align: 'kanan', b: true, color: NAVY, top: 1 }, { teks: '' }] });
+    return { t: 'T', kol: kol, grid: false, font: F_LAP, sz: 10, rows: out, indent: x, pad: 40, spAfter: 240, cellSp: { before: 0, after: 0, line: 240 } };
   }
 
   /* ---- laporan gaya Accurate ---- */
@@ -780,7 +784,7 @@
           row.cells.forEach(function (c) {
             if (c.vmerge === 'cont') return;
             var span = c.span || 1, rs = c.vmerge === 'start' ? 2 : 1;
-            var s = 'padding:1pt 3pt;vertical-align:' + (c.valign === 'center' ? 'middle' : c.valign || 'top') + ';' + (b.grid ? 'border:0.5pt solid #000;' : '') +
+            var cs = b.cellSp || {}, s = 'padding:' + ((cs.before || 0) / 20) + 'pt ' + ((b.pad || 108) / 20) + 'pt ' + ((cs.after || 0) / 20) + 'pt;line-height:' + (cs.line ? (cs.line / 240 * 1.15).toFixed(2) : '1.15') + ';vertical-align:' + (c.valign === 'center' ? 'middle' : c.valign || 'top') + ';' + (b.grid ? 'border:0.5pt solid #000;' : '') +
               (c.top ? 'border-top:0.75pt solid #000;' : '') + (c.bottom ? 'border-bottom:0.75pt solid #000;' : '') + (c.fill ? 'background:#' + c.fill + ';' : '') +
               'text-align:' + ({ kanan: 'right', tengah: 'center', rata: 'justify' }[c.align] || 'left') + ';' + (c.b || row.b ? 'font-weight:bold;' : '') + ((c.color || row.color) ? 'color:#' + (c.color || row.color) + ';' : '') +
               (c.sz ? 'font-size:' + c.sz + 'pt;' : '') + (c.font ? 'font-family:' + c.font + ';' : '') + ((c.ind || {}).left ? 'padding-left:' + pt(c.ind.left + 60) + ';' : '') + 'overflow:hidden;';
@@ -799,13 +803,13 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  /** omset total per bulan = jumlah omset seluruh kapal (cadangan: isian total lama) */
+  /** omset total per bulan = jumlah omset seluruh kapal (bila tanpa rincian kapal: _TOTAL dari master) */
   function omsetTotalTahun(d, th) {
-    var op = d.operasional || {}, ok = (op.omsetKapal || {})[th] || {}, lama = (op.omsetBulanan || {})[th] || [], arr = [];
+    var op = d.operasional || {}, ok = (op.omsetKapal || {})[th] || {}, tot = ok._TOTAL || [], arr = [];
     for (var i = 0; i < 12; i++) {
       var ada = false, s = 0;
-      Object.keys(ok).forEach(function (k) { var v = (ok[k] || [])[i]; if (v != null && v !== '') { ada = true; s += +v || 0; } });
-      arr.push(ada ? s : (lama[i] == null || lama[i] === '' ? null : +lama[i]));
+      Object.keys(ok).forEach(function (k) { if (k === '_TOTAL') return; var v = (ok[k] || [])[i]; if (v != null && v !== '') { ada = true; s += +v || 0; } });
+      arr.push(ada ? s : (tot[i] == null || tot[i] === '' ? null : +tot[i]));
     }
     return arr;
   }
@@ -828,6 +832,6 @@
     return { judul: 'OMZET PER KAPAL ' + y, seri: seri };
   }
 
-  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, laporanAccurate: laporanAccurate, idTeks: idTeks, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn,
+  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, laporanAccurate: laporanAccurate, idTeks: idTeks, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, catatanStandar: catatanStandar, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn,
     opsBanding: opsBanding, rekomendasiOps: rekomendasiOps, uobLabel: uobLabel, omsetTotalTahun: omsetTotalTahun };
 });
