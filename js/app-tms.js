@@ -651,7 +651,7 @@
     $('asdpInfo').innerHTML = 'Otomatis: piutang ASDP yang terbentuk (debit) di ' + blnThn(d.cur) + ' = Rp ' + rb(def.nilai) + '; tanggal pelunasan standar tanggal 2 bulan berikutnya. Silakan ubah bila berbeda.';
     kalimatAsdp();
   }
-  function kalimatAsdp() { var c = L.catatan(M(), d)[0]; $('asdpKalimat').textContent = d.asdp.pakai === false ? '(tidak ditampilkan)' : (c ? '∗ ' + c.teks : ''); }
+  function kalimatAsdp() { var c = L.catatan(M(), d)[0]; $('asdpKalimat').textContent = d.asdp.pakai === false ? '(tidak ditampilkan)' : (c ? '* ' + c.teks : ''); }
   $('asdpPakai').addEventListener('change', function () { d.asdp.pakai = this.checked; ubah(); kalimatAsdp(); });
   $('asdpNilai').addEventListener('change', function () { d.asdp.nilai = this.value.trim() === '' ? null : E.parseNumber(this.value); this.value = this.value.trim() === '' ? '' : rb(d.asdp.nilai); ubah(); kalimatAsdp(); });
   $('asdpTanggal').addEventListener('change', function () { d.asdp.tanggal = this.value; ubah(); kalimatAsdp(); });

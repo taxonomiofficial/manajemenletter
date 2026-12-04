@@ -246,7 +246,11 @@
   var SP = { before: 0, after: 200, line: 276 };
   var SP_RAPAT = { before: 0, after: 80, line: 276 };
 
-  function par(teks, ind, opt) { return Object.assign({ t: 'P', runs: [{ teks: teks }], font: F_BODY, sz: 12, align: 'rata', ind: ind, sp: SP }, opt || {}); }
+  /** "Rp 91 juta" tidak boleh terpotong ganti baris: spasi di dalam nilai rupiah diganti spasi tak terputus */
+  function utuhRp(t) {
+    return String(t == null ? '' : t).replace(/Rp\s+(?=[\d(-])/g, 'Rp\u00A0').replace(/(\d)\s+(juta|ribu|M|miliar|triliun)(?=[\s.,;:)]|$)/g, '$1\u00A0$2');
+  }
+  function par(teks, ind, opt) { return Object.assign({ t: 'P', runs: [{ teks: utuhRp(teks) }], font: F_BODY, sz: 12, align: 'rata', ind: ind, sp: SP }, opt || {}); }
   function butir(label, teks, left, opt) { return par(teks, { left: left, hanging: 360 }, Object.assign({ label: label }, opt || {})); }
   function butirKanan(label, teks, left, opt) { return par(teks, { left: left }, Object.assign({ labelKanan: label }, opt || {})); }
   function kosong(h) { return { t: 'P', runs: [{ teks: '' }], font: F_BODY, sz: h || 6, sp: { before: 0, after: 0, line: 240 } }; }
@@ -584,8 +588,6 @@
       rows.push({ header: true, cells: [Object.assign({ teks: 'Description' }, h)].concat(lap.kolom.map(function (k) { return Object.assign({ teks: k, align: 'kanan' }, h); })) });
       var bagian = [rows], kepalaRow = rows[0];
       lap.rows.forEach(function (r) {
-        // seperti cetakan Accurate di PDF: aktivitas investasi dimulai di halaman baru dengan judul diulang
-        if (r.t === 'label' && r.lv === 0 && /^arus kas dari aktivitas investasi/i.test(r.label) && rows.length > 1) { rows = [kepalaRow]; bagian.push(rows); }
         var bold = r.lv <= 1, tot = r.t === 'total';
         rows.push({ cells: [{ teks: r.label, b: bold, ind: { left: r.lv * 170 } }].concat(r.vals.map(function (v) { return nilaiSel(v, { b: bold, top: tot }); })) });
       });
@@ -727,7 +729,7 @@
     N.sol.forEach(function (t, i) { B.push(butir('abcd'.charAt(i) + ')', t, X_RASIO)); });
     if (N.catatan.length) {
       H1(4, 'Catatan');
-      N.catatan.forEach(function (c) { B.push(c.lanjut ? par(c.teks, { left: X_A }) : butir('∗', c.teks, X_A, { sp: SP })); });
+      N.catatan.forEach(function (c) { B.push(c.lanjut ? par(c.teks, { left: X_A }) : butir('*', c.teks, X_A, { sp: SP })); });
     }
     B.push(Object.assign(kosong(2), { bm: 'bab_A_akhir' }));
     B.push({ t: 'sect', footer: true, start: 1, top: 1440, right: 1134, bottom: 1440, left: 1440 });
