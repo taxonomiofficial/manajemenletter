@@ -523,6 +523,21 @@
     };
   }
 
+  /** Rekomendasi alasan sistem dalam bentuk teks biasa yang bisa diedit pengguna. */
+  function teksSistem(row, accMap, prev, cur) {
+    var n = narrate(row, accMap, prev, cur);
+    var bagian = [n.pembuka];
+    if (n.alasan.length) {
+      bagian.push(n.kalimatAlasan + '\n' + n.alasan.map(function (a, i) {
+        return String.fromCharCode(97 + i) + '. ' + a.charAt(0).toUpperCase() + a.slice(1) + (i < n.alasan.length - 1 ? ';' : '.');
+      }).join('\n'));
+    } else {
+      bagian.push('[Penyebab perubahan belum dapat diidentifikasi dari keterangan jurnal. Mohon dilengkapi berdasarkan konfirmasi dengan manajemen.]');
+    }
+    if (n.catatan.length) bagian.push(n.catatan.join(' '));
+    return { alasan: bagian.join('\n\n'), rekomendasi: n.rekomendasi, drivers: n.drivers };
+  }
+
   function formatTanggal(iso) {
     var p = String(iso).split('-');
     if (p.length < 3) return iso;
@@ -535,7 +550,7 @@
     parseNumber: parseNumber, parseDate: parseDate, parseCSV: parseCSV,
     normalizeRows: normalizeRows, classifyAccount: classifyAccount,
     aggregate: aggregate, listPeriods: listPeriods, suggestMateriality: suggestMateriality,
-    analyze: analyze, summary: summary, narrate: narrate, buildDrivers: buildDrivers,
+    analyze: analyze, summary: summary, narrate: narrate, teksSistem: teksSistem, buildDrivers: buildDrivers,
     groupKey: groupKey, periodLabel: periodLabel, formatTanggal: formatTanggal,
     rp: rp, pctText: pctText
   };

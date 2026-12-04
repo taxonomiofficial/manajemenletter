@@ -3,92 +3,189 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <title>Management Letter Otomatis</title>
   <link rel="stylesheet" href="css/style.css">
-  <!-- Pustaka pembaca Excel (SheetJS). File CSV tetap bisa dibaca tanpa pustaka ini. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/docx.js"></script>
+  <script src="js/surat.js"></script>
+  <script src="js/store.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="wrap">
-      <h1>Management Letter Otomatis</h1>
-      <p>Unggah jurnal &rarr; sistem memilih akun yang naik/turun signifikan &rarr; draf management letter beserta alasannya.</p>
-      <p class="privasi">🔒 Semua data diproses di komputer Anda sendiri (di dalam browser). Tidak ada data jurnal yang dikirim ke server mana pun.</p>
+    <div class="wrap topbar-isi">
+      <div>
+        <h1>Management Letter Otomatis</h1>
+        <p class="sub">Jurnal &rarr; analisis akun naik/turun &rarr; alasan &rarr; Word</p>
+      </div>
+      <div id="akunBar" class="akunbar hidden">
+        <span id="akunEmail"></span> <span id="akunPeran" class="badge terang"></span>
+        <button class="btn kecil terang hidden" id="btnAnggota">Anggota &amp; log</button>
+        <button class="btn kecil terang" id="btnKeluar">Keluar</button>
+      </div>
     </div>
   </header>
+  <div id="bannerDemo" class="banner hidden wrap">
+    <b>Mode demo.</b> Aplikasi belum dihubungkan ke database (lihat README). Data hanya tersimpan di browser ini. Jangan gunakan untuk data klien.
+  </div>
+  <div id="pesanGagal" class="banner bahaya hidden wrap"></div>
 
   <main class="wrap">
-    <!-- LANGKAH 1 -->
-    <section class="card" id="langkah1">
-      <h2><span class="no">1</span> Identitas laporan</h2>
-      <div class="grid3">
-        <label>Nama klien<input id="klien" placeholder="PT Contoh Sejahtera"></label>
-        <label>Ditujukan kepada<input id="kepada" placeholder="Direksi"></label>
-        <label>Nama konsultan / KAP<input id="konsultan" placeholder="Nama Anda / Kantor Konsultan"></label>
-        <label>Kota &amp; tanggal surat<input id="tglsurat" placeholder="Jakarta, 4 Desember 2026"></label>
-        <label>Nomor surat<input id="nosurat" placeholder="001/ML/XII/2026"></label>
-        <label>Penanda tangan<input id="ttd" placeholder="Nama & jabatan"></label>
+    <!-- ===================== MASUK ===================== -->
+    <section id="vMasuk" class="view hidden">
+      <div class="card sempit">
+        <h2>Masuk</h2>
+        <p class="hint">Hanya anggota yang telah didaftarkan admin yang dapat masuk.</p>
+        <form id="formMasuk" autocomplete="on">
+          <label>Email<input type="email" id="masukEmail" required autocomplete="username"></label>
+          <label>Kata sandi<input type="password" id="masukSandi" required autocomplete="current-password"></label>
+          <button class="btn primary lebar" type="submit">Masuk</button>
+        </form>
+        <p class="hint"><a href="#" id="lupaSandi">Lupa kata sandi?</a></p>
+        <p id="masukPesan" class="pesan"></p>
       </div>
     </section>
 
-    <!-- LANGKAH 2 -->
-    <section class="card" id="langkah2">
-      <h2><span class="no">2</span> Unggah jurnal</h2>
-      <p class="hint">Format: Excel (.xlsx / .xls) atau CSV. Boleh satu file berisi beberapa bulan, atau beberapa file (mis. jurnal bulan lalu dan bulan ini). Kolom minimal: <b>Tanggal</b>, <b>Nama Akun</b> (atau Kode Akun), dan <b>Debit/Kredit</b> (atau Jumlah). Kolom <b>Keterangan</b> sangat disarankan karena dipakai untuk menyusun alasan.</p>
-      <div id="dropzone" class="dropzone" tabindex="0">
-        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.xlsm,.csv,.txt">
-        <div><b>Tarik &amp; lepas file jurnal ke sini</b> atau klik untuk memilih file</div>
-        <div class="hint">Belum punya file? <a href="#" id="pakaiContoh">Coba dengan jurnal contoh</a></div>
+    <section id="vSandiBaru" class="view hidden">
+      <div class="card sempit">
+        <h2>Buat kata sandi baru</h2>
+        <form id="formSandiBaru">
+          <label>Kata sandi baru (min. 12 karakter)<input type="password" id="sandiBaru" minlength="12" required autocomplete="new-password"></label>
+          <label>Ulangi kata sandi<input type="password" id="sandiBaru2" minlength="12" required autocomplete="new-password"></label>
+          <button class="btn primary lebar" type="submit">Simpan kata sandi</button>
+        </form>
+        <p id="sandiPesan" class="pesan"></p>
       </div>
-      <div id="daftarFile"></div>
-      <div id="infoJurnal" class="info hidden"></div>
     </section>
 
-    <!-- LANGKAH 3 -->
-    <section class="card hidden" id="langkah3">
-      <h2><span class="no">3</span> Periode &amp; kriteria akun yang dibahas</h2>
-      <div class="grid3">
-        <label>Periode pembanding (bulan lalu)<select id="prev"></select></label>
-        <label>Periode berjalan (bulan ini)<select id="cur"></select></label>
-        <label>Cakupan akun
-          <select id="cakupan">
-            <option value="lr">Akun laba rugi (pendapatan &amp; beban)</option>
-            <option value="semua">Semua akun (termasuk mutasi neraca)</option>
-          </select>
-        </label>
-        <label>Materialitas: selisih minimal (Rp)<input id="minNominal" inputmode="numeric"></label>
-        <label>Perubahan minimal (%)<input id="minPersen" type="number" min="0" step="1" value="10"></label>
-        <label>Jumlah akun maksimal dibahas<input id="maksAkun" type="number" min="1" step="1" value="10"></label>
+    <section id="vTolak" class="view hidden">
+      <div class="card sempit">
+        <h2>Akses belum diberikan</h2>
+        <p>Anda berhasil masuk, tetapi email Anda belum terdaftar sebagai anggota. Hubungi admin untuk didaftarkan.</p>
+        <button class="btn" id="btnKeluar2">Keluar</button>
       </div>
-      <p class="hint">Akun dibahas jika selisihnya ≥ materialitas <b>dan</b> perubahannya ≥ persentase minimal. Selisih yang sangat besar (≥ 2× materialitas) tetap dibahas walau persentasenya kecil. Materialitas otomatis = 1% dari total nilai akun pada periode berjalan; silakan ubah.</p>
-      <button class="btn primary" id="btnAnalisis">Analisis akun</button>
     </section>
 
-    <!-- LANGKAH 4 -->
-    <section class="card hidden" id="langkah4">
-      <h2><span class="no">4</span> Hasil analisis per akun</h2>
-      <div id="ringkasanLR"></div>
-      <p class="hint">Centang <b>Bahas</b> untuk menambah atau mengurangi akun yang masuk management letter. Jika kategori akun salah terdeteksi, ubah di kolom Kategori.</p>
-      <div class="tablewrap"><table id="tabelAkun" class="data"></table></div>
-      <button class="btn primary" id="btnDraf">Susun draf management letter</button>
+    <!-- ===================== DAFTAR ML ===================== -->
+    <section id="vDaftar" class="view hidden">
+      <div class="card">
+        <div class="judul-baris">
+          <h2>Daftar Management Letter</h2>
+          <button class="btn primary bisa-edit" id="btnBaru">+ ML baru</button>
+        </div>
+        <div id="formBaru" class="formbaru hidden">
+          <label>Judul ML<input id="baruJudul" placeholder="ML Juni–Juli 2026 PT Contoh"></label>
+          <label>Nama klien<input id="baruKlien" placeholder="PT Contoh Sejahtera"></label>
+          <div class="aksi"><button class="btn primary" id="btnBuat">Buat</button><button class="btn" id="btnBatalBaru">Batal</button></div>
+        </div>
+        <input id="cariML" class="cari" placeholder="Cari judul atau klien…">
+        <div class="tablewrap"><table class="data" id="tabelML"></table></div>
+        <p id="daftarKosong" class="hint hidden">Belum ada management letter. Klik <b>+ ML baru</b> untuk memulai.</p>
+      </div>
     </section>
 
-    <!-- LANGKAH 5 -->
-    <section class="card hidden" id="langkah5">
-      <h2><span class="no">5</span> Draf management letter</h2>
-      <p class="hint">Klik langsung pada teks di bawah untuk mengedit. Alasan disusun dari keterangan transaksi; lengkapi dengan penjelasan manajemen bila perlu sebelum dikirim.</p>
-      <div class="toolbar">
-        <button class="btn primary" id="btnWord">Unduh Word (.doc)</button>
-        <button class="btn" id="btnExcel">Unduh kertas kerja Excel</button>
-        <button class="btn" id="btnCetak">Cetak / simpan PDF</button>
+    <!-- ===================== ANGGOTA ===================== -->
+    <section id="vAnggota" class="view hidden">
+      <div class="card">
+        <div class="judul-baris"><h2>Anggota</h2><button class="btn" id="btnKembaliAnggota">&larr; Kembali</button></div>
+        <p class="hint">Mendaftarkan anggota di sini memberi hak akses. Akun loginnya dibuat lewat Supabase: <b>Authentication &rarr; Users &rarr; Invite user</b> (lihat README).</p>
+        <div class="formbaru">
+          <label>Email<input id="agEmail" type="email"></label>
+          <label>Nama<input id="agNama"></label>
+          <label>Peran<select id="agPeran"><option value="editor">Editor: buat &amp; ubah ML</option><option value="pembaca">Pembaca: hanya lihat &amp; unduh</option><option value="admin">Admin: semua + kelola anggota</option></select></label>
+          <div class="aksi"><button class="btn primary" id="btnTambahAnggota">Simpan anggota</button></div>
+        </div>
+        <div class="tablewrap"><table class="data" id="tabelAnggota"></table></div>
+        <h3>Log aktivitas (200 terakhir)</h3>
+        <div class="tablewrap tinggi"><table class="data" id="tabelLog"></table></div>
       </div>
-      <div id="dokumen" class="dokumen" contenteditable="true" spellcheck="false"></div>
+    </section>
+
+    <!-- ===================== EDITOR ML ===================== -->
+    <section id="vEditor" class="view hidden">
+      <div class="editor-head">
+        <button class="btn kecil" id="btnKembali">&larr; Daftar ML</button>
+        <input id="edJudul" class="judul-input" aria-label="Judul ML">
+        <span id="statusSimpan" class="status-simpan"></span>
+      </div>
+      <p id="infoReadonly" class="banner hidden">Anda memiliki akses <b>pembaca</b>: dapat melihat dan mengunduh Word, tetapi tidak dapat mengubah.</p>
+      <nav class="tabs" id="tabs">
+        <button data-tab="t1" class="aktif">1. Identitas</button>
+        <button data-tab="t2">2. Jurnal</button>
+        <button data-tab="t3">3. Tabel analisis</button>
+        <button data-tab="t4">4. Alasan per akun</button>
+        <button data-tab="t5">5. Surat &amp; unduh Word</button>
+      </nav>
+
+      <div class="card tab" id="t1">
+        <h2>Identitas surat</h2>
+        <div class="grid3">
+          <label>Nama klien<input data-id="klien" placeholder="PT Contoh Sejahtera"></label>
+          <label>Ditujukan kepada<input data-id="kepada" placeholder="Direksi"></label>
+          <label>Nama konsultan / KAP<input data-id="konsultan"></label>
+          <label>Kota &amp; tanggal surat<input data-id="tglsurat" placeholder="Jakarta, 4 Desember 2026"></label>
+          <label>Nomor surat<input data-id="nosurat" placeholder="001/ML/XII/2026"></label>
+          <label>Penanda tangan<input data-id="ttd" placeholder="Nama, jabatan"></label>
+        </div>
+        <button class="btn primary" data-ke="t2">Lanjut: unggah jurnal &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="t2">
+        <h2>Jurnal</h2>
+        <p class="hint">Excel (.xlsx/.xls) atau CSV. Boleh beberapa file, misalnya jurnal Juni dan Juli. Kolom minimal: <b>Tanggal</b>, <b>Nama/Kode Akun</b>, <b>Debit/Kredit</b> (atau Jumlah). Kolom <b>Keterangan</b> dipakai untuk menyusun alasan. Demi meminimalkan data yang disimpan, hanya transaksi pada <b>dua periode yang dibandingkan</b> yang disimpan ke database.</p>
+        <div id="dropzone" class="dropzone bisa-edit">
+          <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.xlsm,.csv,.txt">
+          <div><b>Tarik &amp; lepas file jurnal ke sini</b> atau klik untuk memilih</div>
+          <div class="hint">Belum punya file? <a href="#" id="pakaiContoh">Pakai jurnal contoh</a></div>
+        </div>
+        <div id="daftarFile"></div>
+        <div id="ringkasJurnal" class="info hidden"></div>
+        <button class="btn primary" data-ke="t3">Lanjut: tabel analisis &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="t3">
+        <h2>Tabel analisis</h2>
+        <div class="grid3">
+          <label>Periode pembanding<select id="prev" data-opsi></select></label>
+          <label>Periode berjalan<select id="cur" data-opsi></select></label>
+          <label>Cakupan akun<select id="cakupan" data-opsi><option value="lr">Akun laba rugi (pendapatan &amp; beban)</option><option value="semua">Semua akun (termasuk mutasi neraca)</option></select></label>
+          <label>Materialitas: selisih minimal (Rp) <span class="hint kecil">kosongkan = otomatis 1%</span><input id="minNominal" data-opsi inputmode="numeric" placeholder="otomatis"></label>
+          <label>Perubahan minimal (%)<input id="minPersen" data-opsi type="number" min="0" step="1"></label>
+          <label>Jumlah akun maksimal<input id="maksAkun" data-opsi type="number" min="1" step="1"></label>
+        </div>
+        <p class="hint">Akun dibahas jika selisih ≥ materialitas <b>dan</b> perubahan ≥ persentase minimal, atau selisih ≥ 2× materialitas. Centang/lepas kolom <b>Bahas</b> untuk mengubah pilihan secara manual.</p>
+        <div id="ringkasanLR"></div>
+        <div class="tablewrap"><table id="tabelAkun" class="data"></table></div>
+        <button class="btn primary" data-ke="t4">Lanjut: alasan per akun &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="t4">
+        <h2>Alasan per akun</h2>
+        <p class="hint">Di sebelah kiri adalah analisis dan rekomendasi alasan dari sistem. Di sebelah kanan adalah teks yang akan masuk ke surat. Biarkan apa adanya untuk memakai rekomendasi sistem, atau tulis ulang sesuai konfirmasi manajemen. Baris yang diawali <code>a.</code>, <code>1.</code>, atau <code>-</code> menjadi butir.</p>
+        <div id="daftarAlasan"></div>
+        <button class="btn primary" data-ke="t5">Lanjut: surat &amp; unduh Word &rarr;</button>
+      </div>
+
+      <div class="card tab hidden" id="t5">
+        <h2>Surat &amp; unduh</h2>
+        <div class="toolbar">
+          <button class="btn primary" id="btnWord">Unduh Word (.docx)</button>
+          <button class="btn" id="btnExcel">Unduh kertas kerja Excel</button>
+          <label class="cek"><input type="checkbox" id="tampilkanRincian"> Tampilkan tabel rincian transaksi di surat</label>
+        </div>
+        <label>Paragraf penutup (opsional)<textarea id="penutup" rows="3" placeholder="Kosongkan untuk memakai penutup standar"></textarea></label>
+        <p class="hint">Pratinjau di bawah sama dengan isi file Word. Untuk mengubah alasan, kembali ke tab 4.</p>
+        <div id="pratinjau" class="dokumen"></div>
+      </div>
     </section>
   </main>
 
-  <footer class="wrap foot">Management Letter Otomatis &middot; berjalan sepenuhnya di browser</footer>
-
+  <footer class="wrap foot">Management Letter Otomatis</footer>
   <script src="js/app.js"></script>
 </body>
 </html>
