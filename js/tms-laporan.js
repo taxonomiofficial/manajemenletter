@@ -253,6 +253,7 @@
   function num(n, dec) { return T.ribuan(n, dec || 0); }
   function numP(n, dec) { return n < 0 ? '(' + T.ribuan(-n, dec || 0) + ')' : T.ribuan(n, dec || 0); }
   function skala(kol, lebar) { var t = kol.reduce(function (a, b) { return a + b; }, 0); return kol.map(function (w) { return Math.floor(w / t * lebar); }); }
+  var SZ_LAP = 9;      // ukuran huruf tabel lain: rincian transaksi, arus kas, hutang beredar, laba rugi, neraca, per departemen
   var SZ_TABEL = 10;   // ukuran huruf tabel di narasi (omset, trip, BBM, pelumas, rincian)
   var HEADT = { font: F_BODY, sz: SZ_TABEL, b: true, align: 'tengah', valign: 'center' };
   function hc(t, o) { return Object.assign({ teks: t }, HEADT, o || {}); }
@@ -332,8 +333,8 @@
   function tabelRincian(M, no, p, maks, x) {
     var rows = M.rincian(p, no), tampil = rows.slice(0, maks || 15);
     var lebar = LEBAR_TEKS - x, kol = skala([1250, 4400, 1650, 700], lebar);
-    var maxChar = Math.floor(kol[1] / 112) * 2;  // perkiraan karakter Arial 10 pt, maksimal dua baris
-    var h = { font: F_LAP, sz: 10, b: true, color: NAVY, bottom: 1, bottomColor: '000000' };
+    var maxChar = Math.floor(kol[1] / 101) * 2;  // perkiraan karakter Arial 9 pt, maksimal dua baris
+    var h = { font: F_LAP, sz: SZ_LAP, b: true, color: NAVY, bottom: 1, bottomColor: '000000' };
     var out = [{ header: true, cells: [Object.assign({ teks: 'Date', align: 'tengah' }, h), Object.assign({ teks: 'Description', align: 'tengah' }, h), Object.assign({ teks: 'Debit Amount', align: 'kanan' }, h), Object.assign({ teks: 'Dept. No.', align: 'tengah' }, h)] },
       { cells: [{ teks: T.titik(no), b: true, span: 4 }] }];
     tampil.forEach(function (r) {
@@ -342,8 +343,8 @@
       out.push({ cells: [{ teks: T.tglPendek(r.tgl), align: 'kanan' }, { teks: ket }, { teks: T.ribuan(r.nilai, 2), align: 'kanan', color: r.nilai < 0 ? MERAH : null }, { teks: T.DEPT_SINGKAT[String(r.dept).toUpperCase()] || r.dept, align: 'tengah' }] });
     });
     var s = rows.reduce(function (a, r) { return a + r.nilai; }, 0);
-    out.push({ cells: [{ teks: '' }, { teks: rows.length > tampil.length ? '(' + tampil.length + ' transaksi terbesar dari ' + rows.length + ')' : '', sz: 9, color: '666666', i: true }, { teks: T.ribuan(s, 2), align: 'kanan', b: true, color: NAVY, top: 1 }, { teks: '' }] });
-    return { t: 'T', kol: kol, grid: false, font: F_LAP, sz: 10, rows: out, indent: x, pad: 40, spAfter: 240, cellSp: { before: 0, after: 0, line: 240 } };
+    out.push({ cells: [{ teks: '' }, { teks: rows.length > tampil.length ? '(' + tampil.length + ' transaksi terbesar dari ' + rows.length + ')' : '', sz: 8, color: '666666', i: true }, { teks: T.ribuan(s, 2), align: 'kanan', b: true, color: NAVY, top: 1 }, { teks: '' }] });
+    return { t: 'T', kol: kol, grid: false, font: F_LAP, sz: SZ_LAP, rows: out, indent: x, pad: 40, spAfter: 240, cellSp: { before: 0, after: 0, line: 240 } };
   }
 
   /* ---- laporan gaya Accurate ---- */
@@ -363,7 +364,7 @@
     var basis = jenis === 'LR' ? L.byLabel.map(function (b) { return b['Jumlah Pendapatan'] || 0; }) : L.byLabel.map(function (b) { return b['Jumlah Aktiva'] || 0; });
     var hdrP = jenis === 'LR' ? '01 ' + blnThn(P) + ' Ke ' + akhirBulan(P) + ' ' + blnThn(P) : blnThn(P);
     var hdrC = jenis === 'LR' ? '01 ' + blnThn(C) + ' Ke ' + akhirBulan(C) + ' ' + blnThn(C) : blnThn(C);
-    var h = { font: F_LAP, sz: 8.5, b: true, color: NAVY, bottom: 1 };
+    var h = { font: F_LAP, sz: SZ_LAP, b: true, color: NAVY, bottom: 1 };
     var rows = [{ header: true, cells: [Object.assign({ teks: 'Description', valign: 'bottom' }, h), Object.assign({ teks: hdrP, span: 2, align: 'tengah' }, h), { teks: '' }, Object.assign({ teks: hdrC, span: 2, align: 'tengah' }, h), Object.assign({ teks: 'Selisih', align: 'tengah', valign: 'bottom' }, h), Object.assign({ teks: '% Slsh', align: 'tengah', valign: 'bottom' }, h)] }];
     L.rows.forEach(function (r) {
       var v = r.vals, nol = Math.abs(v[0]) < 0.5 && Math.abs(v[1]) < 0.5;
@@ -377,7 +378,7 @@
       rows.push({ cells: [desc, angka(v[0], { b: bold, top: tot }), persenSel(basis[0] ? v[0] / basis[0] : 0, bold), { teks: '' },
         angka(v[1], { b: bold, top: tot }), persenSel(basis[1] ? v[1] / basis[1] : 0, bold), angka(sel, { b: bold, top: tot }), { teks: T.ribuan(ps * 100, 2) + '%', align: 'kanan', b: bold }] });
     });
-    var t = { t: 'T', kol: [3500, 1300, 820, 100, 1300, 820, 1250, 820], grid: false, font: F_LAP, sz: 8, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } };
+    var t = { t: 'T', kol: [3420, 1400, 820, 60, 1400, 820, 1400, 880], grid: false, font: F_LAP, sz: SZ_LAP, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } };
     return judulLap(perusahaan, jenis === 'LR' ? 'Laba/Rugi (Perbandingan Periode)' : 'Neraca (Perbandingan Bulan)', jenis === 'LR' ? 'Periode ' + blnThn(P) + ' - ' + blnThn(C) : 'Periode ' + blnThn(P) + ' & ' + blnThn(C)).concat([t]);
   }
   function adaIsi(rows, head) {
@@ -395,7 +396,7 @@
     var depts = M.depts.filter(function (dp) { return dp !== '(TANPA DEPT)' || Object.keys((M.movDept[C] || {})[dp] || {}).some(function (n) { return /^4/.test(n); }); });
     var kol = depts.map(function (dp) { return { p: C, dept: dp }; }).concat([{ p: C }]);
     var L = M.laporan('LR', kol);
-    var h = { font: F_LAP, sz: 8.5, b: true, color: NAVY, bottom: 1, align: 'tengah' };
+    var h = { font: F_LAP, sz: SZ_LAP, b: true, color: NAVY, bottom: 1, align: 'tengah' };
     var rows = [{ header: true, cells: [Object.assign({}, h, { teks: 'Description', align: 'kiri' })].concat(depts.map(function (dp) { return Object.assign({ teks: dp === dp.toUpperCase() && /^KANTOR/.test(dp) ? dp.charAt(0) + dp.slice(1).toLowerCase() : dp }, h); })).concat([Object.assign({ teks: 'Total' }, h)]) }];
     L.rows.forEach(function (r) {
       var v = r.vals, nol = v.every(function (x) { return Math.abs(x) < 0.5; });
@@ -409,8 +410,8 @@
       else cells = cells.concat(v.map(function (x) { return angka(x, { b: bold, top: tot }); }));
       rows.push({ cells: cells });
     });
-    var w = Math.floor((14200 - 3900) / (depts.length + 1));
-    var t = { t: 'T', kol: [3900].concat(kol.map(function () { return w; })), grid: false, font: F_LAP, sz: 8, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } };
+    var w = Math.floor((15000 - 3700) / (depts.length + 1));
+    var t = { t: 'T', kol: [3700].concat(kol.map(function () { return w; })), grid: false, font: F_LAP, sz: SZ_LAP, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } };
     return judulLap(perusahaan, 'Laba & Rugi per Departemen', 'Dari 01 ' + T.tglPendek(C + '-01').slice(3) + ' ke ' + T.tglPendek(C + '-' + akhirBulan(C))).concat([t]);
   }
 
@@ -576,7 +577,7 @@
     if (jenis === 'umum' || !lap.rows || !lap.kolom) return laporanImpor(lap, perusahaan, cadangan.judul || '', cadangan.periode || '');
     var judulLaporan = jenis === 'hutang' ? 'Hutang Beredar' : jenis === 'aktl' ? 'Laporan Arus Kas per Bulan (Metode Tak Langsung)' : 'Laporan Arus Kas per Bulan (Metode Langsung)';
     var kepala = judulLap((lap.judul && lap.judul[0]) || perusahaan, judulLaporan, lap.periodeJudul || cadangan.periode || '');
-    var h = { font: F_LAP, sz: 8.5, b: true, color: NAVY, bottom: 1, valign: 'bottom' };
+    var h = { font: F_LAP, sz: SZ_LAP, b: true, color: NAVY, bottom: 1, valign: 'bottom' };
     var rows = [], kol;
     if (jenis === 'akl') {
       kol = [6700].concat(lap.kolom.map(function () { return 1600; }));
@@ -594,12 +595,12 @@
           var jd = judulLap((lap.judul && lap.judul[0]) || perusahaan, judulLaporan, lap.periodeJudul || cadangan.periode || '');
           if (i) jd[0].pageBreakBefore = true;
           hasil = hasil.concat(jd);
-          hasil.push({ t: 'T', kol: kol, grid: false, font: F_LAP, sz: 8, rows: rs, pad: 40, noAfter: true, cellSp: { before: 10, after: 10, line: 240 } });
+          hasil.push({ t: 'T', kol: kol, grid: false, font: F_LAP, sz: SZ_LAP, rows: rs, pad: 40, noAfter: true, cellSp: { before: 10, after: 10, line: 240 } });
         });
         return hasil;
       }
     } else if (jenis === 'aktl') {
-      kol = [1550, 4400].concat(lap.kolom.map(function () { return 1600; }));
+      kol = [1750, 4250].concat(lap.kolom.map(function () { return 1600; }));
       rows.push({ header: true, cells: [Object.assign({ teks: 'No. No. Akun' }, h), Object.assign({ teks: 'Nama No. Akun' }, h)].concat(lap.kolom.map(function (k) { return Object.assign({ teks: k, align: 'kanan' }, h); })) });
       lap.rows.forEach(function (r) {
         if (r.t === 'akun') { rows.push({ cells: [{ teks: r.no, ind: { left: 3 * 150 } }, { teks: r.nama }].concat(r.vals.map(function (v) { return nilaiSel(v); })) }); return; }
@@ -609,7 +610,7 @@
       });
     } else {
       var adaPajak = lap.adaPajak;
-      kol = adaPajak ? [3000, 1150, 1150, 1350, 1350, 1250, 1100] : [3300, 1200, 1200, 1450, 1450, 1250];
+      kol = adaPajak ? [2600, 1250, 1250, 1400, 1400, 1200, 1100] : [2950, 1300, 1300, 1500, 1500, 1250];
       var kepalaKol = ['No. Faktur', 'Tgl Faktur', 'Jatuh Tempo', 'Nilai Faktur', 'Nilai Hutang'].concat(adaPajak ? ['Pajak Terutang'] : []).concat(['Umur bdsr Jatuh Tempo']);
       rows.push({ header: true, cells: kepalaKol.map(function (k, i) { return Object.assign({ teks: k, align: i === 0 ? 'kiri' : i <= 2 || i === kepalaKol.length - 1 ? 'tengah' : 'kanan' }, h); }) });
       var n = kol.length;
@@ -621,14 +622,14 @@
         rows.push({ cells: [{ teks: '' }, { teks: '' }, { teks: '' }].concat(ang.map(function (v) { return nilaiSel(v, { b: true, top: true, navy: true }); })).concat([{ teks: '' }]) });
       });
     }
-    return kepala.concat([{ t: 'T', kol: kol, grid: false, font: F_LAP, sz: 8, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } }]);
+    return kepala.concat([{ t: 'T', kol: kol, grid: false, font: F_LAP, sz: SZ_LAP, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } }]);
   }
 
   function laporanImpor(lap, perusahaan, judulDefault, periodeDefault, bm) {
     var j = lap.judul || [];
     var komp = j[0] || perusahaan, jd = j[1] || judulDefault, per = j[2] || periodeDefault;
     var n = lap.header.length;
-    var h = { font: F_LAP, sz: 8.5, b: true, color: NAVY, bottom: 1 };
+    var h = { font: F_LAP, sz: SZ_LAP, b: true, color: NAVY, bottom: 1 };
     var lebarSisa = 10000 - 3900, w = n > 1 ? Math.floor(lebarSisa / (n - 1)) : 0;
     var rows = [{ header: true, cells: lap.header.map(function (t, i) { return Object.assign({ teks: t, align: i ? 'tengah' : 'kiri' }, h); }) }];
     lap.rows.forEach(function (r) {
@@ -643,7 +644,7 @@
       });
       rows.push({ cells: cells });
     });
-    return judulLap(komp, jd, per, bm).concat([{ t: 'T', kol: [3900].concat(lap.header.slice(1).map(function () { return w; })), grid: false, font: F_LAP, sz: 8, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } }]);
+    return judulLap(komp, jd, per, bm).concat([{ t: 'T', kol: [3900].concat(lap.header.slice(1).map(function () { return w; })), grid: false, font: F_LAP, sz: SZ_LAP, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } }]);
   }
 
   /* ===================== Dokumen lengkap ===================== */

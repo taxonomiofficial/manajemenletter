@@ -659,6 +659,13 @@
   $('catatanDefault').addEventListener('click', function () { if (!confirm('Ganti catatan dengan teks standar?')) return; d.catatan = L.CATATAN_DEFAULT; $('tmsCatatan').value = d.catatan; ubah(); });
 
   /* ============== 7. pratinjau & unduh ============== */
+  function infoHalaman(H) {
+    var el = $('tmsHalInfo');
+    if (!el) { el = document.createElement('p'); el.id = 'tmsHalInfo'; $('tmsRingkas').appendChild(el); }
+    el.className = H.galatHalaman || !H.halamanTerisi ? 'cek-gagal' : 'cek-ok';
+    el.textContent = H.galatHalaman || !H.halamanTerisi ? 'Nomor halaman daftar isi tidak dapat dihitung' + (H.galatHalaman ? ' (' + H.galatHalaman + ')' : '') + '. Di Word: klik kanan tabel daftar isi, pilih Update Field.'
+      : '✓ Nomor halaman daftar isi: ' + H.ringkasHalaman;
+  }
   function bangun() { var H = L.blok(M(), d, window.TMSGrafik); isiNomorHalaman(H); return H; }
   /**
    * Perkiraan nomor halaman tiap bab untuk Daftar Isi (diisi sebagai nilai awal kolom HAL).
@@ -721,8 +728,12 @@
           if (m && hal[m[1]] != null) { rn.teks = String(hal[m[1]] - awal + 1); n++; }
         }); }); });
       });
-      H.perkiraanHalaman = hal;
-    } catch (e) { console.warn('perkiraan halaman', e); }
+      H.perkiraanHalaman = hal; H.halamanTerisi = n;
+      H.ringkasHalaman = Object.keys(hal).filter(function (k) { return /^bab_[A-H]$/.test(k); }).sort().map(function (k) {
+        var a = hal[k] - awal + 1, z = hal[k + '_akhir'] != null ? hal[k + '_akhir'] - awal + 1 : a;
+        return k.slice(4) + ' ' + (z > a ? a + '–' + z : a);
+      }).join(' · ');
+    } catch (e) { console.warn('perkiraan halaman', e); H.galatHalaman = e.message || String(e); }
   }
   function rUnduh() {
     var box = $('tmsRingkas'); $('tmsPratinjau').innerHTML = '';
@@ -746,6 +757,7 @@
     if (!siap()) return;
     try {
       var H = bangun();
+      infoHalaman(H);
       $('tmsPratinjau').innerHTML = L.keHtml(H.blok, { urlGambar: urlGambar, sectAkhir: H.sectAkhir }).map(function (h) { return halamanHtml(h.html, h.sect); }).join('');
     } catch (e) { console.error(e); A.gagal(e); }
   });
@@ -756,6 +768,7 @@
       var bytes = DocxMaker.buat(H.blok, { font: 'Calibri', sz: 12, sect: H.sectAkhir, updateFields: true, judul: 'Hasil Analisis Laporan Keuangan ' + blnThn(d.prev) + ' - ' + blnThn(d.cur) });
       var nama = (ml.judul || 'Laporan').replace(/[^A-Za-z0-9À-ž _.-]+/g, ' ').replace(/\s+/g, ' ').trim();
       A.unduh(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), nama + '.docx');
+      infoHalaman(H);
     } catch (e) { console.error(e); A.gagal(e); }
   });
 
