@@ -97,6 +97,11 @@ alter table public.anggota       enable row level security;
 alter table public.ml            enable row level security;
 alter table public.log_aktivitas enable row level security;
 
+-- Project Supabase baru tidak otomatis memberi izin tabel ke pengguna login,
+-- jadi izin diberikan eksplisit. Baris mana yang boleh dilihat tetap diatur RLS di bawah.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.anggota, public.ml to authenticated;
+grant select on public.log_aktivitas to authenticated;
 revoke all on public.anggota, public.ml, public.log_aktivitas from anon;
 revoke all on sequence public.log_aktivitas_id_seq from anon;
 
@@ -137,4 +142,5 @@ create policy log_lihat on public.log_aktivitas for select to authenticated
 -- =====================================================================
 -- LANGKAH TERAKHIR: daftarkan diri Anda sebagai admin (ganti emailnya).
 -- =====================================================================
--- insert into public.anggota (email, nama, peran) values ('email.anda@contoh.com', 'Nama Anda', 'admin');
+-- Contoh (hapus tanda -- di depan dan GANTI emailnya dengan email Anda sebelum dijalankan):
+-- insert into public.anggota (email, nama, peran) values ('ganti-dengan-email-anda@gmail.com', 'Nama Anda', 'admin');
