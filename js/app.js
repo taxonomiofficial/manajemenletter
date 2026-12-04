@@ -48,7 +48,7 @@
       document.querySelectorAll('.bisa-edit').forEach(function (el) { el.classList.toggle('hidden', !bisaEdit()); });
       mulaiPengawasDiam();
       var m = location.hash.match(/^#ml=([\w-]+)$/);
-      if (m) bukaML(m[1]); else tampilDaftar();
+      if (m) bukaML(m[1]); else if (location.hash === '#master') ST.daftar().then(function (r) { S.list = r; window.TMSMasterUI.buka(); }).catch(gagal); else tampilDaftar();
     }).catch(gagal);
   }
 
@@ -114,8 +114,9 @@
   }
   function renderDaftar() {
     var q = $('cariML').value.trim().toLowerCase();
-    var rows = S.list.filter(function (r) { return !q || (r.judul + ' ' + (r.klien || '')).toLowerCase().indexOf(q) >= 0; });
-    $('daftarKosong').classList.toggle('hidden', S.list.length > 0);
+    var ml = S.list.filter(function (r) { return String(r.klien || '').indexOf('#MASTER# ') !== 0; });
+    var rows = ml.filter(function (r) { return !q || (r.judul + ' ' + (r.klien || '')).toLowerCase().indexOf(q) >= 0; });
+    $('daftarKosong').classList.toggle('hidden', ml.length > 0);
     if (!rows.length) { $('tabelML').innerHTML = ''; return; }
     $('tabelML').innerHTML = '<tr><th>Judul</th><th>Klien</th><th>Periode</th><th>Terakhir diubah</th><th>Dibuat oleh</th><th></th></tr>' +
       rows.map(function (r) {
@@ -138,6 +139,7 @@
       ST.hapus(r.id).then(tampilDaftar).catch(gagal);
     }
   });
+  $('btnMaster').addEventListener('click', function () { history.replaceState(null, '', '#master'); window.TMSMasterUI.buka(); });
   $('btnBaru').addEventListener('click', function () { show('formBaru'); $('baruJudul').focus(); });
   $('btnBatalBaru').addEventListener('click', function () { hide('formBaru'); });
   $('btnBuat').addEventListener('click', function () {

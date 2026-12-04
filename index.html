@@ -7,18 +7,19 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <title>Management Letter Otomatis</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204a">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/docx.js"></script>
-  <script src="js/surat.js"></script>
-  <script src="js/tms-template.js"></script>
-  <script src="js/tms.js"></script>
-  <script src="js/tms-laporan.js"></script>
-  <script src="js/tms-grafik.js"></script>
-  <script src="js/store.js"></script>
+  <script src="js/config.js?v=20261204a"></script>
+  <script src="js/engine.js?v=20261204a"></script>
+  <script src="js/docx.js?v=20261204a"></script>
+  <script src="js/surat.js?v=20261204a"></script>
+  <script src="js/tms-template.js?v=20261204a"></script>
+  <script src="js/tms.js?v=20261204a"></script>
+  <script src="js/tms-laporan.js?v=20261204a"></script>
+  <script src="js/tms-grafik.js?v=20261204a"></script>
+  <script src="js/tms-master.js?v=20261204a"></script>
+  <script src="js/store.js?v=20261204a"></script>
 </head>
 <body>
   <header class="topbar">
@@ -80,7 +81,8 @@
       <div class="card">
         <div class="judul-baris">
           <h2>Daftar Management Letter</h2>
-          <button class="btn primary bisa-edit" id="btnBaru">+ ML baru</button>
+          <div class="aksi-baris"><button class="btn" id="btnMaster" title="Riwayat qty &amp; harga solar dan pelumas, grafik tren, jadwal Hutang UOB">Master BBM &amp; Pelumas</button>
+          <button class="btn primary bisa-edit" id="btnBaru">+ ML baru</button></div>
         </div>
         <div id="formBaru" class="formbaru hidden">
           <label>Judul ML<input id="baruJudul" placeholder="ML Juni–Juli 2026 PT Contoh"></label>
@@ -187,6 +189,19 @@
         <p class="hint">Pratinjau di bawah sama dengan isi file Word. Untuk mengubah alasan, kembali ke tab 4.</p>
         <div id="pratinjau" class="dokumen"></div>
       </div>
+    </section>
+
+    <!-- ===================== MASTER BBM & PELUMAS ===================== -->
+    <section id="vMaster" class="view hidden">
+      <div class="editor-head">
+        <button class="btn kecil" id="msKembali">&larr; Daftar ML</button>
+        <h2 class="judul-master">Master BBM &amp; Pelumas</h2>
+        <label class="inline">Perusahaan <select id="msPerusahaan"></select></label>
+        <span id="msStatus" class="status-simpan"></span>
+      </div>
+      <p class="hint">Data di halaman ini berlaku untuk semua ML perusahaan yang sama: riwayat liter &amp; nilai solar, oli SAE 40 dan SAE 10, harga rata-rata per liter, peringatan perubahan signifikan, dan jadwal Hutang UOB.</p>
+      <p id="msReadonly" class="banner hidden">Anda memiliki akses <b>pembaca</b>: dapat melihat grafik dan riwayat, tetapi tidak dapat mengubah.</p>
+      <div id="msIsi"></div>
     </section>
 
     <!-- ===================== EDITOR LAPORAN TMS ===================== -->
@@ -306,8 +321,9 @@
     </section>
   </main>
 
-  <footer class="wrap foot">Management Letter Otomatis</footer>
-  <script src="js/app.js"></script>
-  <script src="js/app-tms.js"></script>
+  <footer class="wrap foot">Management Letter Otomatis · versi 20261204a</footer>
+  <script src="js/app.js?v=20261204a"></script>
+  <script src="js/app-tms.js?v=20261204a"></script>
+  <script src="js/app-master.js?v=20261204a"></script>
 </body>
 </html>

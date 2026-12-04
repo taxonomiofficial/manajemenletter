@@ -228,3 +228,35 @@ table.kapal-tbl td.teks { width: 55%; }
 .hal p { margin: 0; }
 .ringkas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .ringkas-grid { grid-template-columns: 1fr; } }
+
+/* ===== tab 3 & master BBM/pelumas ===== */
+.op-tabel td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.op-tabel td.auto-teks { color: #555; background: #f4f6f9; }
+.op-tabel tr.tot td { font-weight: 600; background: #fafbfd; }
+.op-tabel tr.hd td { background: #f2f5fa; }
+.op-tabel input.manual { border-color: #9fb7dd; }
+.op-baris { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.unggah-kotak.kecil-kotak { max-width: 300px; font-size: 13px; }
+.unggah-kotak textarea.tempel { min-height: 0; }
+.peringatan-ops { border-color: #f3d27a; }
+.peringatan-ops h3 { color: #8a5a00; }
+.aksi-baris { display: flex; gap: 8px; flex-wrap: wrap; }
+.judul-master { margin: 0; font-size: 18px; }
+.ms-kontrol { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.ms-kontrol input.kecil { width: 56px; }
+.ms-grafik { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
+.ms-fig { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 6px; }
+.ms-fig figcaption { font-size: 14px; margin-bottom: 4px; }
+.ms-svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+.ms-ax { font-size: 11px; fill: #666; font-family: inherit; }
+.ms-tip { position: absolute; top: 34px; background: #fff; border: 1px solid #d0d6e0; border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; min-width: 170px; z-index: 2; }
+.ms-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.ms-legend { display: flex; gap: 14px; font-size: 12px; color: #444; padding: 2px 0 0 60px; flex-wrap: wrap; }
+.ms-flag { color: #b42318; font-weight: 600; }
+.ms-per ul { margin: 4px 0 12px; padding-left: 18px; }
+.ms-per li { margin: 3px 0; font-size: 13px; color: inherit; font-weight: normal; }
+.ms-sumber { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ms-tambah { margin-top: 8px; font-size: 13px; }
+.ms-tabel input { width: 118px; }
+.ms-tabel input.kecil { width: 72px; }
+#tblOmset input { width: 112px; }

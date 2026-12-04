@@ -45,6 +45,64 @@
     return Math.abs(d) >= 1e6 && (p === 0 || Math.abs(d / p) >= 0.1);
   }
 
+  /* ===== BBM & pelumas: liter, harga rata-rata, perubahan signifikan ===== */
+  var AMBANG_OPS = { harga: 5, qty: 20 };
+  function opsBanding(M, d) {
+    var op = d.operasional || {}, lt = op.bbmLiter || {}, oli = op.oli || {}, P = d.prev, C = d.cur, kapal = M.kapal();
+    var am = Object.assign({}, AMBANG_OPS, d.ambangOps || {});
+    var solar = { kapal: [], lp: 0, lc: 0, bp: 0, bc: 0 };
+    kapal.forEach(function (k) {
+      var l = lt[k] || {}, x = { k: k, nama: T.judulKapal(k), lp: +l.p || 0, lc: +l.c || 0, bp: M.nilaiLR(P, T.AKUN.BBM, k), bc: M.nilaiLR(C, T.AKUN.BBM, k) };
+      solar.kapal.push(x); solar.lp += x.lp; solar.lc += x.lc; solar.bp += x.bp; solar.bc += x.bc;
+    });
+    solar.ada = solar.lp > 0 && solar.lc > 0;
+    solar.avgP = solar.lp ? solar.bp / solar.lp : null; solar.avgC = solar.lc ? solar.bc / solar.lc : null;
+    solar.dq = solar.ada ? rel(solar.lc, solar.lp) : 0; solar.dh = solar.avgP && solar.avgC ? rel(solar.avgC, solar.avgP) : 0;
+    solar.kapalSig = solar.kapal.filter(function (x) { return x.lp > 0 && x.lc > 0 && Math.abs(rel(x.lc, x.lp)) * 100 >= am.qty && Math.abs(x.lc - x.lp) >= 1000; })
+      .sort(function (a, b) { return Math.abs(b.lc - b.lp) - Math.abs(a.lc - a.lp); });
+    solar.sig = solar.ada && (Math.abs(solar.dq) * 100 >= am.qty || Math.abs(solar.dh) * 100 >= am.harga || solar.kapalSig.length > 0);
+    var pel = {};
+    ['40', '10'].forEach(function (j) {
+      var o = { qp: 0, qc: 0, rp: 0, rc: 0 };
+      kapal.forEach(function (k) { var a = (oli[k] || {}).p || {}, b = (oli[k] || {}).c || {}; o.qp += +a['q' + j] || 0; o.rp += +a['rp' + j] || 0; o.qc += +b['q' + j] || 0; o.rc += +b['rp' + j] || 0; });
+      o.avgP = o.qp ? o.rp / o.qp : null; o.avgC = o.qc ? o.rc / o.qc : null;
+      o.dh = o.avgP && o.avgC ? rel(o.avgC, o.avgP) : 0; o.dq = o.qp && o.qc ? rel(o.qc, o.qp) : 0;
+      o.ada = o.qp > 0 && o.qc > 0;
+      o.sig = o.ada && (Math.abs(o.dh) * 100 >= am.harga || Math.abs(o.dq) * 100 >= am.qty);
+      pel[j] = o;
+    });
+    return { solar: solar, oli: pel, ambang: am };
+  }
+  function kalimatSolar(s, PL, CL) {
+    if (!s.ada) return '';
+    var t = 'Pemakaian solar pada bulan ' + CL + ' sebanyak ' + num(s.lc) + ' liter, ' + (Math.abs(s.lc - s.lp) < 0.5 ? 'sama dengan' : naik(s.lc - s.lp) + ' sebanyak ' + num(Math.abs(s.lc - s.lp)) + ' liter (' + T.ribuan(Math.abs(s.dq) * 100, 2) + '%) dibandingkan') + ' bulan ' + PL + ' sebanyak ' + num(s.lp) + ' liter.';
+    if (s.avgP && s.avgC) t += ' Harga rata-rata solar per liter pada bulan ' + CL + ' sebesar Rp ' + num(s.avgC) + ', ' + (Math.abs(s.avgC - s.avgP) < 0.5 ? 'sama dengan' : naik(s.avgC - s.avgP) + ' ' + T.ribuan(Math.abs(s.dh) * 100, 2) + '% dari') + ' Rp ' + num(s.avgP) + ' pada bulan ' + PL + '.';
+    if (s.kapalSig.length) t += ' ' + (s.kapalSig.length > 1 ? 'Perubahan pemakaian yang signifikan terjadi pada kapal ' : 'Perubahan pemakaian yang signifikan terjadi pada kapal ') +
+      s.kapalSig.map(function (x) { return x.nama + ' (' + naik(x.lc - x.lp) + ' ' + num(Math.abs(x.lc - x.lp)) + ' liter atau ' + T.ribuan(Math.abs(rel(x.lc, x.lp)) * 100, 2) + '%)'; }).join(', ').replace(/, ([^,]*)$/, ' dan $1') + '.';
+    return t;
+  }
+  function kalimatOli(o, PL, CL) {
+    var bag = [];
+    [['40', 'oli SAE 40'], ['10', 'oli SAE 10']].forEach(function (j) {
+      var x = o[j[0]]; if (!x.ada || !x.avgP || !x.avgC) return;
+      bag.push('harga rata-rata ' + j[1] + ' pada bulan ' + CL + ' sebesar Rp ' + num(x.avgC) + ' per liter ' + (Math.abs(x.avgC - x.avgP) < 0.5 ? 'sama dengan' : naik(x.avgC - x.avgP) + ' ' + T.ribuan(Math.abs(x.dh) * 100, 2) + '% dari') + ' Rp ' + num(x.avgP) + ' pada bulan ' + PL + ' dengan pemakaian ' + num(x.qc) + ' liter (bulan ' + PL + ' ' + num(x.qp) + ' liter)');
+    });
+    if (!bag.length) return '';
+    var t = bag.join('; ') + '.'; return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /** rekomendasi centang akun, termasuk BBM/pelumas bila liter atau harga rata-ratanya berubah signifikan */
+  function rekomendasiOps(M, d, no, nama, p, c) {
+    if (defaultPakai(no, nama, p, c)) return true;
+    if (no !== T.AKUN.BBM && no !== T.AKUN.PELUMAS) return false;
+    var o = opsBanding(M, d);
+    return no === T.AKUN.BBM ? o.solar.sig : (o.oli['40'].sig || o.oli['10'].sig);
+  }
+  function uobLabel(d) {
+    var u = (d.operasional || {}).uob || {};
+    if (u.p == null || u.c == null || u.p === '' || u.c === '') return null;
+    return 'Hutang UOB SGD ( ' + bln(d.prev) + ' ' + T.ribuan(+u.p, 2) + ' ; ' + bln(d.cur) + ' ' + T.ribuan(+u.c, 2) + ' )';
+  }
+
   /** Saran alasan dari pola transaksi (dipakai sebagai bantuan, bukan otomatis masuk) */
   function saranAlasan(M, no, prev, cur, drv) {
     if (!drv) return analisisAkun(M, no, prev, cur).saran;
@@ -103,7 +161,8 @@
     var it = d.item || {}, ov = d.teks || {}, op = d.operasional || {};
     function o(key, auto) { return ov[key] != null && String(ov[key]).trim() ? ov[key] : auto; }
     var R = M.rasio(P, C), rp0 = R[0], rc = R[1];
-    var out = {};
+    var out = {}, ops = opsBanding(M, d);
+    out.ops = ops;
 
     // a. Omset per kapal
     var kapal = M.kapal();
@@ -124,17 +183,20 @@
     function akunItem(r) {
       var key = 'akun:' + r.no, cfg = it[key] || {};
       var a = M.nilaiLR(P, r.no), b = M.nilaiLR(C, r.no), dd = b - a;
-      var pakai = cfg.pakai != null ? cfg.pakai : defaultPakai(r.no, r.label, a, b);
-      var nama = cfg.nama || namaBiaya(r.label);
       var isBBM = r.no === T.AKUN.BBM, isOli = r.no === T.AKUN.PELUMAS;
+      var pakai = cfg.pakai != null ? cfg.pakai : (isBBM || isOli ? rekomendasiOps(M, d, r.no, r.label, a, b) : defaultPakai(r.no, r.label, a, b));
+      var nama = cfg.nama || namaBiaya(r.label);
       var adaTx = isBBM || isOli || M.rincian(C, r.no).length > 0;
       var rinc = (cfg.rincian != null ? cfg.rincian : true) && adaTx;
       var kal = nama + ' pada bulan ' + CL + ' sebesar ' + rp(b) + (Math.abs(dd) < 0.5 ? ' tidak mengalami perubahan dibandingkan bulan ' + PL : ' ' + naik(dd) + ' sebesar ' + rpPos(dd) + ' dibandingkan pada bulan ' + PL + ' sebesar ' + rp(a));
       var al = bersihAlasan(cfg.alasan);
       var auto;
-      if (isBBM) auto = kal + (rinc ? ' dengan rincian sebagai berikut:' : '.') + (al ? ' Hal ini disebabkan karena ' + al + '.' : '');
+      var tambahan = isBBM ? kalimatSolar(ops.solar, PL, CL) : isOli ? kalimatOli(ops.oli, PL, CL) : '';
+      if (isBBM && !tambahan) auto = kal + (rinc ? ' dengan rincian sebagai berikut:' : '.') + (al ? ' Hal ini disebabkan karena ' + al + '.' : '');
+      else if (isBBM) auto = kal + '. ' + tambahan + (al ? ' Hal ini disebabkan karena ' + al + '.' : '') + (rinc ? ' Rincian per kapal sebagai berikut:' : '');
+      else if (isOli && tambahan) auto = kal + '. ' + tambahan + (al ? (/^hal ini/i.test(al) ? ' ' + al + '.' : ' Hal ini disebabkan karena ' + al + '.') : '') + (rinc ? ' Berikut rincian biaya:' : '');
       else auto = kal + '.' + (al ? (/^hal ini/i.test(al) ? ' ' + al + '.' : ' Hal ini disebabkan karena ' + al + '.') : '') + (rinc ? (isOli ? ' Berikut rincian biaya:' : ' Berikut adalah rincian biayanya:') : '');
-      return { key: key, no: r.no, label: r.label, nama: nama, p: a, c: b, pakai: pakai, rincian: rinc, maks: cfg.maks || 15, alasan: cfg.alasan || '', isBBM: isBBM, isOli: isOli, teks: o(key, auto), auto: auto, adaOverride: ov[key] != null && String(ov[key]).trim() !== '' };
+      return { key: key, no: r.no, label: r.label, nama: nama, p: a, c: b, pakai: pakai, sigOps: isBBM ? ops.solar.sig : isOli ? (ops.oli['40'].sig || ops.oli['10'].sig) : false, rincian: rinc, maks: cfg.maks || 15, alasan: cfg.alasan || '', isBBM: isBBM, isOli: isOli, teks: o(key, auto), auto: auto, adaOverride: ov[key] != null && String(ov[key]).trim() !== '' };
     }
 
     var l0 = rp0._, l1 = rc._;
@@ -291,7 +353,8 @@
   function angka(v, opt) { opt = opt || {}; var c = { teks: T.ribuan(v, 0), align: 'kanan' }; if (v < -0.5) c.color = MERAH; if (opt.b) c.b = true; if (opt.top) c.top = 1; return c; }
   function persenSel(v, b) { return { teks: T.ribuan(v * 100, 2) + '%', align: 'kanan', b: b, color: v < -0.00005 && b ? MERAH : null }; }
 
-  function laporanBanding(M, jenis, P, C, perusahaan) {
+  function laporanBanding(M, jenis, P, C, perusahaan, opsi) {
+    opsi = opsi || {};
     var L = M.laporan(jenis, [{ p: P }, { p: C }]);
     var basis = jenis === 'LR' ? L.byLabel.map(function (b) { return b['Jumlah Pendapatan'] || 0; }) : L.byLabel.map(function (b) { return b['Jumlah Aktiva'] || 0; });
     var hdrP = jenis === 'LR' ? '01 ' + blnThn(P) + ' Ke ' + akhirBulan(P) + ' ' + blnThn(P) : blnThn(P);
@@ -304,7 +367,7 @@
       if (r.t === 'head' && !adaIsi(L.rows, r)) return;
       var bold = r.t !== 'acc' && r.t !== 'laba', tot = r.t === 'tot' || r.t === 'f';
       var ind = Math.max(0, (r.lv - 1)) * 160 + (r.t === 'acc' || r.t === 'laba' ? 160 : 0);
-      var desc = { teks: r.label, ind: { left: ind }, b: bold };
+      var desc = { teks: r.no === '210506' && opsi.labelUOB ? opsi.labelUOB : r.label, ind: { left: ind }, b: bold };
       if (r.t === 'head') { rows.push({ cells: [desc, { teks: '' }, { teks: '' }, { teks: '' }, { teks: '' }, { teks: '' }, { teks: '' }, { teks: '' }] }); return; }
       var sel = v[1] - v[0], ps = Math.abs(v[0]) > 0.5 ? sel / Math.abs(v[0]) : (Math.abs(v[1]) > 0.5 ? (v[1] > 0 ? 1 : -1) : 0);
       rows.push({ cells: [desc, angka(v[0], { b: bold, top: tot }), persenSel(basis[0] ? v[0] / basis[0] : 0, bold), { teks: '' },
@@ -423,6 +486,10 @@
   /** Membaca ekspor Accurate: Arus Kas Langsung, Arus Kas Tidak Langsung, atau Hutang Beredar */
   function bacaLaporanAccurate(rows2d) {
     rows2d = (rows2d || []).map(function (r) { return (r || []).map(function (v) { return v == null ? '' : v; }); });
+    // buang kolom kosong di sisi kiri (SheetJS kadang mulai dari kolom A walau isi mulai di kolom B)
+    var kiri = Infinity;
+    rows2d.forEach(function (r) { for (var j = 0; j < r.length && j < kiri; j++) if (teks(r[j]) !== '') { kiri = j; break; } });
+    if (kiri > 0 && kiri < Infinity) rows2d = rows2d.map(function (r) { return r.slice(kiri); });
     var judul = [];
     for (var r = 0; r < Math.min(6, rows2d.length) && judul.length < 3; r++) { var t0 = teks(rows2d[r][0]); if (t0) judul.push(t0); else if (judul.length) break; }
     var isHutang = rows2d.some(function (row) { return row.some(function (v) { return /^(invoice no\.?|no\. faktur)$/i.test(teks(v)); }); });
@@ -662,12 +729,12 @@
     var lap = [];
     function tambah(bl, bm) { if (lap.length) bl[0].pageBreakBefore = true; bl[0].bm = bm; lap = lap.concat(bl); lap.push(Object.assign(kosong(2), { bm: bm + '_akhir' })); }
     var periodeLap = 'Period ' + PL + ' to ' + CL;
-    if (d.impor && d.impor.akl) tambah(laporanAccurate(d.impor.akl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Langsung)', periode: periodeLap }), 'bab_B');
-    if (d.impor && d.impor.aktl) tambah(laporanAccurate(d.impor.aktl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Tak Langsung)', periode: periodeLap }), 'bab_C');
-    if (d.impor && d.impor.hutang) tambah(laporanAccurate(d.impor.hutang, per.toUpperCase(), { judul: 'Hutang Beredar', periode: 'Per Tgl. ' + T.tglPendek(C + '-' + akhirBulan(C)) }), 'bab_D');
+    if (d.impor && d.impor.akl && d.impor.akl.jenisLap) tambah(laporanAccurate(d.impor.akl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Langsung)', periode: periodeLap }), 'bab_B');
+    if (d.impor && d.impor.aktl && d.impor.aktl.jenisLap) tambah(laporanAccurate(d.impor.aktl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Tak Langsung)', periode: periodeLap }), 'bab_C');
+    if (d.impor && d.impor.hutang && d.impor.hutang.jenisLap) tambah(laporanAccurate(d.impor.hutang, per.toUpperCase(), { judul: 'Hutang Beredar', periode: 'Per Tgl. ' + T.tglPendek(C + '-' + akhirBulan(C)) }), 'bab_D');
     tambah(halamanRasio(N.rasio, P, C, per), 'bab_E');
     tambah(laporanBanding(M, 'LR', P, C, per.toUpperCase()), 'bab_F');
-    tambah(laporanBanding(M, 'NR', P, C, per.toUpperCase()), 'bab_G');
+    tambah(laporanBanding(M, 'NR', P, C, per.toUpperCase(), { labelUOB: uobLabel(d) }), 'bab_G');
     B = B.concat(lap);
     B.push({ t: 'sect', footer: true, left: 850, right: 850, top: 1000, bottom: 900 });
 
@@ -732,10 +799,20 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  /** omset total per bulan = jumlah omset seluruh kapal (cadangan: isian total lama) */
+  function omsetTotalTahun(d, th) {
+    var op = d.operasional || {}, ok = (op.omsetKapal || {})[th] || {}, lama = (op.omsetBulanan || {})[th] || [], arr = [];
+    for (var i = 0; i < 12; i++) {
+      var ada = false, s = 0;
+      Object.keys(ok).forEach(function (k) { var v = (ok[k] || [])[i]; if (v != null && v !== '') { ada = true; s += +v || 0; } });
+      arr.push(ada ? s : (lama[i] == null || lama[i] === '' ? null : +lama[i]));
+    }
+    return arr;
+  }
   function dataGrafikOmset(M, d) {
-    var y = +d.cur.slice(0, 4), hist = ((d.operasional || {}).omsetBulanan) || {};
+    var y = +d.cur.slice(0, 4);
     var s = [y - 1, y].map(function (th) {
-      var src = hist[th] || [], arr = []; for (var i = 0; i < 12; i++) arr.push(src[i] == null || src[i] === '' ? null : +src[i]);
+      var arr = omsetTotalTahun(d, th);
       M.periode.forEach(function (p) { if (+p.slice(0, 4) === th) arr[+p.slice(5, 7) - 1] = M.nilaiLR(p, T.AKUN.PENJUALAN); });
       return { nama: String(th), data: arr.map(function (v) { return v == null || v === '' ? null : +v; }) };
     });
@@ -751,5 +828,6 @@
     return { judul: 'OMZET PER KAPAL ' + y, seri: seri };
   }
 
-  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, laporanAccurate: laporanAccurate, idTeks: idTeks, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn };
+  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, laporanAccurate: laporanAccurate, idTeks: idTeks, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn,
+    opsBanding: opsBanding, rekomendasiOps: rekomendasiOps, uobLabel: uobLabel, omsetTotalTahun: omsetTotalTahun };
 });
