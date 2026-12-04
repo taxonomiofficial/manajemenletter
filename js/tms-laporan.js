@@ -367,36 +367,192 @@
     ];
   }
 
-  /* ---- laporan impor Accurate ---- */
+  /* ===================== Laporan ekspor Accurate (Arus Kas & Hutang Beredar) ===================== */
+  var KAMUS = {
+    'monthly statement of cash flows (direct method)': 'Laporan Arus Kas per Bulan (Metode Langsung)',
+    'monthly statement of cash flow': 'Laporan Arus Kas per Bulan (Metode Langsung)',
+    'monthly statement of cash flows detail (indirect method)': 'Laporan Arus Kas per Bulan (Metode Tak Langsung)',
+    'monthly statement of cash flows (indirect method)': 'Laporan Arus Kas per Bulan (Metode Tak Langsung)',
+    'outstanding payable': 'Hutang Beredar',
+    'description': 'Description',
+    'cash flows from operating activities': 'Arus Kas dari Aktivitas Operasi',
+    'cash to cogs': 'Kas untuk Pembelian',
+    'operating profit(loss) before changes in operating assets and liabilities': 'Laba(Rugi) Operasi sebelum berubah di Operasi Aktiva dan Kewajiban',
+    'decrease (increase) in operating assets': 'Berkurang(Bertambah) pada Operasi Aktiva',
+    'total decrease (increase) in operating assets': 'Jumlah Berkurang(Bertambah) pada Operasi Aktiva',
+    'increase (decrease) in operating liabilities': 'Bertambah (berkurang) pada Operasi Kewajiban',
+    'total increase (decrease) in operating liabilities': 'Jumlah Bertambah (berkurang) pada Operasi Kewajiban',
+    'net cash (used in) / provided by operating activities': 'Kas bersih (dipakai)/ dihasilkan oleh Aktivitas Operasi',
+    'cash flows from investing activities': 'Arus Kas dari Aktivitas Investasi',
+    'net cash provided by / (used in) investing activities': 'Kas bersih yg dihasilkan / (dipakai) oleh Aktivitas Investasi',
+    'cash flows from financing activities': 'Arus Kas dari Aktivitas Pendanaan',
+    'net cash provided by / (used in) financing activities': 'Kas bersih yg dihasilkan dari / (dipakai) oleh Aktivitas Pendanaan',
+    'net cash provided / (used in) in this period': 'Kas bersih dihasilkan oleh / (dipakai) di Period ini',
+    'cash & equivalent at the beginning of period': 'Kas & Setara Kas pada Awal Periode',
+    'cash & equivalent at the end of period': 'Kas & Setara Kas pada Akhir Periode',
+    'historical fa value': 'Nilai Histori Aktiva Tetap',
+    'account no. no.': 'No. No. Akun', 'account no. name': 'Nama No. Akun',
+    'operating activities': 'Aktivitas Operasi', 'net income': 'Laba Bersih', '(from profit & loss statement)': '(Dari Laporan Laba & Rugi)',
+    'added': 'Tambah', 'deduct': 'Kurang', 'accumulated depreciation': 'Akumulasi Penyusutan', 'except depreciation': 'Selain Penyusutan',
+    'investing': 'Investasi', 'financing': 'Pendanaan', 'operating': 'Operasi',
+    'net cash provide (used) in this period': 'Arus Kas Bersih yang digunakan (dipakai) di periode ini',
+    'cash & cash equivalent at beginning of period': 'Kas & Setara Kas di Awal period',
+    'cash & cash equivalent at end of period': 'Kas & Setara Kas di Akhir period',
+    'invoice no.': 'No. Faktur', 'invoice date': 'Tgl Faktur', 'due date': 'Jatuh Tempo', 'invoice amount': 'Nilai Faktur',
+    'prime owing': 'Nilai Hutang', 'tax owing': 'Pajak Terutang', 'age fr due': 'Umur bdsr Jatuh Tempo'
+  };
+  var BLN_EN = { jan: 'Jan', feb: 'Feb', mar: 'Mar', apr: 'Apr', may: 'Mei', jun: 'Jun', jul: 'Jul', aug: 'Agu', sep: 'Sep', oct: 'Okt', nov: 'Nov', dec: 'Des' };
+  var BLN_EN_PANJANG = { january: 'Januari', february: 'Februari', march: 'Maret', april: 'April', may: 'Mei', june: 'Juni', july: 'Juli', august: 'Agustus', september: 'September', october: 'Oktober', november: 'November', december: 'Desember' };
+  function idTeks(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(), k = t.toLowerCase();
+    if (KAMUS[k]) return KAMUS[k];
+    var m = t.match(/^total of (.*)$/i); if (m) return 'Total dari ' + idTeks(m[1]);
+    if ((m = t.match(/^(-?\d+) days?$/i))) return m[1] + ' hari';
+    if ((m = t.match(/^period (.+) to (.+)$/i))) return 'Period ' + idBulan(m[1]) + ' to ' + idBulan(m[2]);
+    if ((m = t.match(/^as of (.+)$/i))) return 'Per Tgl. ' + idBulan(m[1]);
+    return idBulan(t);
+  }
+  function idBulan(t) {
+    return String(t).replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi, function (w) { return BLN_EN_PANJANG[w.toLowerCase()]; })
+      .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?=\s+\d{4})/g, function (w) { return BLN_EN[w.toLowerCase()]; });
+  }
+  function teks(v) { return v == null ? '' : (v instanceof Date ? T.tglPendek(v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + ('0' + v.getDate()).slice(-2)) : String(v).trim()); }
+  var RE_BLN = /^(jan|feb|mar|apr|may|mei|jun|jul|aug|agu|sep|oct|okt|nov|dec|des)\w*\s+\d{4}$/i;
+  function periodeDari(label) { var d = E.parseDate('1 ' + String(label).replace(/\bMay\b/i, 'Mei')); return d ? d.period : null; }
+
+  /** Membaca ekspor Accurate: Arus Kas Langsung, Arus Kas Tidak Langsung, atau Hutang Beredar */
   function bacaLaporanAccurate(rows2d) {
     rows2d = (rows2d || []).map(function (r) { return (r || []).map(function (v) { return v == null ? '' : v; }); });
-    var isNum = function (v) { return typeof v === 'number' || (v instanceof Date); };
+    var judul = [];
+    for (var r = 0; r < Math.min(6, rows2d.length) && judul.length < 3; r++) { var t0 = teks(rows2d[r][0]); if (t0) judul.push(t0); else if (judul.length) break; }
+    var isHutang = rows2d.some(function (row) { return row.some(function (v) { return /^(invoice no\.?|no\. faktur)$/i.test(teks(v)); }); });
+    var isIndirect = rows2d.some(function (row) { return row.some(function (v) { return /^(account no\. no\.|no\. no\. akun)$/i.test(teks(v)); }); });
     var hdr = -1;
-    for (var r = 0; r < Math.min(rows2d.length, 25); r++) {
-      var txt = rows2d[r].filter(function (v) { return typeof v === 'string' && v.trim(); }).length;
-      var nextNum = (rows2d.slice(r + 1, r + 6)).some(function (row) { return row.some(function (v) { return typeof v === 'number'; }); });
-      if (txt >= 2 && nextNum) { hdr = r; break; }
+    for (r = 0; r < Math.min(rows2d.length, 30) && hdr < 0; r++) {
+      var tx = rows2d[r].map(teks);
+      if (isHutang ? tx.some(function (v) { return /^(invoice no\.?|no\. faktur)$/i.test(v); }) : tx.some(function (v) { return RE_BLN.test(v); }) && tx.some(function (v) { return /^(description|keterangan|account no\. no\.|no\. no\. akun)$/i.test(v); })) hdr = r;
     }
-    if (hdr < 0) throw new Error('Format laporan tidak dikenali (baris judul kolom tidak ditemukan).');
-    var judul = rows2d.slice(0, hdr).map(function (row) { return row.filter(function (v) { return String(v).trim(); }).join(' ').trim(); }).filter(Boolean);
-    var H = rows2d[hdr];
-    var cols = []; H.forEach(function (v, j) { if (String(v).trim()) cols.push(j); });
-    var descCol = cols[0], nextCol = cols[1] != null ? cols[1] : H.length;
-    var rows = [];
-    for (r = hdr + 1; r < rows2d.length; r++) {
-      var row = rows2d[r];
-      if (!row.some(function (v) { return String(v).trim(); })) continue;
-      var lv = 0, desc = '';
-      for (var j = 0; j < nextCol; j++) { var v = row[j]; if (String(v).trim() && !isNum(v)) { desc = String(v).trim(); lv = Math.max(0, j - Math.min(descCol, j)); break; } }
-      var extra = [];
-      for (j = j + 1; j < nextCol; j++) if (String(row[j]).trim() && !isNum(row[j])) extra.push(String(row[j]).trim());
-      if (extra.length) desc = desc + '   ' + extra.join(' ');
-      var cells = cols.slice(1).map(function (c) { return row[c]; });
-      if (/^page \d+/i.test(desc)) continue;
-      rows.push({ desc: desc, lv: lv, cells: cells });
+    if (hdr < 0) throw new Error('Format laporan tidak dikenali. Pastikan menempel/mengunggah ekspor Arus Kas atau Hutang Beredar dari Accurate lengkap dengan baris judul kolomnya.');
+    var H = rows2d[hdr].map(teks), Hlow = H.map(function (v) { return v.toLowerCase(); });
+    // baris yang harus dibuang: judul berulang, header berulang, footer Accurate
+    var sampah = function (row) {
+      var a = teks(row[0]);
+      if (a && (judul.indexOf(a) >= 0 || /^(accurate accounting|printed on|page \d+ of \d+|dicetak)/i.test(a))) return true;
+      var tx = row.map(teks); return tx.join('|') === H.join('|') || (isHutang && tx.some(function (v) { return /^(invoice amount|nilai faktur)$/i.test(v); }) && tx.filter(Boolean).length === 1);
+    };
+    var data = rows2d.slice(hdr + 1).filter(function (row) { return row.some(function (v) { return teks(v); }) && !sampah(row); });
+    var out = { judul: judul, jenisLap: isHutang ? 'hutang' : isIndirect ? 'aktl' : 'akl', rows: [] };
+    if (isHutang) {
+      var c = function (re) { for (var j = 0; j < Hlow.length; j++) if (re.test(Hlow[j])) return j; return -1; };
+      var ci = { inv: c(/^(invoice no|no\. faktur)/), tgl: c(/^(invoice date|tgl faktur)/), jt: c(/^(due date|jatuh tempo)/), hutang: c(/^(prime owing|nilai hutang)/), pajak: c(/^(tax owing|pajak)/), umur: c(/^(age|umur)/) };
+      var rowAtas = rows2d[hdr - 1] ? rows2d[hdr - 1].map(teks) : [];
+      ci.nilai = rowAtas.findIndex(function (v) { return /^(invoice amount|nilai faktur)$/i.test(v); });
+      if (ci.nilai < 0) ci.nilai = c(/^(invoice amount|nilai faktur)/);
+      out.kolom = ['No. Faktur', 'Tgl Faktur', 'Jatuh Tempo', 'Nilai Faktur', 'Nilai Hutang', 'Pajak Terutang', 'Umur bdsr Jatuh Tempo'];
+      data.forEach(function (row) {
+        var tx = row.map(teks), num = function (j) { return j >= 0 && tx[j] !== '' ? E.parseNumber(row[j]) : null; };
+        var adaAngka = [ci.nilai, ci.hutang, ci.pajak].some(function (j) { return j >= 0 && tx[j] !== '' && /\d/.test(tx[j]); });
+        if (ci.inv >= 0 && tx[ci.inv]) out.rows.push({ t: 'faktur', no: tx[ci.inv], tgl: idBulan(tx[ci.tgl] || ''), jt: idBulan(tx[ci.jt] || ''), nilai: num(ci.nilai), hutang: num(ci.hutang), pajak: num(ci.pajak), umur: idTeks(tx[ci.umur] || '') });
+        else if (adaAngka) out.rows.push({ t: 'subtotal', nilai: num(ci.nilai), hutang: num(ci.hutang), pajak: num(ci.pajak) });
+        else {
+          var isi = tx.map(function (v, j) { return { v: v, j: j }; }).filter(function (x) { return x.v; });
+          if (!isi.length) return;
+          if (isi[0].j <= 1 && isi.length === 1) out.rows.push({ t: 'grup', label: isi[0].v });
+          else out.rows.push({ t: 'pemasok', label: (isi.length > 1 ? isi[isi.length - 1].v : isi[0].v), kode: isi.length > 1 ? isi[0].v : '' });
+        }
+      });
+      out.adaPajak = out.rows.some(function (x) { return Math.abs(x.pajak || 0) > 0.5; });
+      var asof = judul[2] || ''; out.periodeJudul = idTeks(asof);
+      var dAs = E.parseDate(String(asof).replace(/^as of\s+/i, '').replace(/^per tgl\.?\s+/i, '')); out.tanggal = dAs ? dAs.iso : null;
+      return out;
     }
-    return { judul: judul, header: cols.map(function (c) { return String(H[c]).trim(); }), rows: rows };
+    var valCols = []; H.forEach(function (v, j) { if (RE_BLN.test(v)) valCols.push(j); });
+    out.kolom = valCols.map(function (j) { return idBulan(H[j]); });
+    out.periode = valCols.map(function (j) { return periodeDari(H[j]); });
+    out.periodeJudul = idTeks(judul[2] || '');
+    var noCol = Hlow.findIndex(function (v) { return /^(account no\. no\.|no\. no\. akun)$/.test(v); });
+    var nameCol = Hlow.findIndex(function (v) { return /^(account no\. name|nama no\. akun)$/.test(v); });
+    data.forEach(function (row) {
+      var vals = valCols.map(function (j) { return teks(row[j]) === '' ? null : E.parseNumber(row[j]); });
+      var j0 = -1;
+      for (var j = 0; j < valCols[0]; j++) if (teks(row[j]) !== '') { j0 = j; break; }
+      if (j0 < 0) return;
+      var v0 = row[j0], txt = teks(v0);
+      if (isIndirect && j0 === noCol && /^\d[\d.]*$/.test(txt.replace(/\.0+$/, ''))) {
+        out.rows.push({ t: 'akun', no: T.titik(String(typeof v0 === 'number' ? Math.round(v0) : txt.replace(/\.0+$/, '')).replace(/\D/g, '')), nama: teks(row[nameCol]), vals: vals });
+        return;
+      }
+      var label = idTeks(txt), extra = isIndirect && nameCol >= 0 && j0 !== nameCol ? teks(row[nameCol]) : '';
+      var total = /^(total|jumlah|kas bersih|laba\(rugi\) operasi|kas & setara)/i.test(label);
+      var lv = isIndirect ? (total && j0 >= 2 ? j0 - 2 : j0 - 1) : j0 - 1;
+      out.rows.push({ t: total ? 'total' : 'label', label: label, nama: extra ? idTeks(extra) : '', lv: Math.max(0, lv), vals: vals, kosong: vals.every(function (v) { return v == null; }) });
+    });
+    return out;
   }
+
+  function nilaiSel(v, opt) {
+    opt = opt || {};
+    if (v == null) return { teks: '' };
+    var c = { teks: T.ribuan(v, 0), align: 'kanan' };
+    if (v < -0.5) c.color = MERAH;
+    if (opt.b) c.b = true; if (opt.top) c.top = 1; if (opt.navy && !(v < -0.5)) c.color = NAVY;
+    return c;
+  }
+  /** Tata letak laporan Accurate seperti PDF */
+  function laporanAccurate(lap, perusahaan, cadangan) {
+    cadangan = cadangan || {};
+    var jenis = lap.jenisLap || 'umum';
+    if (jenis === 'umum' || !lap.rows || !lap.kolom) return laporanImpor(lap, perusahaan, cadangan.judul || '', cadangan.periode || '');
+    var judulLaporan = jenis === 'hutang' ? 'Hutang Beredar' : jenis === 'aktl' ? 'Laporan Arus Kas per Bulan (Metode Tak Langsung)' : 'Laporan Arus Kas per Bulan (Metode Langsung)';
+    var kepala = judulLap((lap.judul && lap.judul[0]) || perusahaan, judulLaporan, lap.periodeJudul || cadangan.periode || '');
+    var h = { font: F_LAP, sz: 8.5, b: true, color: NAVY, bottom: 1, valign: 'bottom' };
+    var rows = [], kol;
+    if (jenis === 'akl') {
+      kol = [6700].concat(lap.kolom.map(function () { return 1600; }));
+      rows.push({ header: true, cells: [Object.assign({ teks: 'Description' }, h)].concat(lap.kolom.map(function (k) { return Object.assign({ teks: k, align: 'kanan' }, h); })) });
+      var bagian = [rows], kepalaRow = rows[0];
+      lap.rows.forEach(function (r) {
+        // seperti cetakan Accurate di PDF: aktivitas investasi dimulai di halaman baru dengan judul diulang
+        if (r.t === 'label' && r.lv === 0 && /^arus kas dari aktivitas investasi/i.test(r.label) && rows.length > 1) { rows = [kepalaRow]; bagian.push(rows); }
+        var bold = r.lv <= 1, tot = r.t === 'total';
+        rows.push({ cells: [{ teks: r.label, b: bold, ind: { left: r.lv * 170 } }].concat(r.vals.map(function (v) { return nilaiSel(v, { b: bold, top: tot }); })) });
+      });
+      if (bagian.length > 1) {
+        var hasil = [];
+        bagian.forEach(function (rs, i) {
+          var jd = judulLap((lap.judul && lap.judul[0]) || perusahaan, judulLaporan, lap.periodeJudul || cadangan.periode || '');
+          if (i) jd[0].pageBreakBefore = true;
+          hasil = hasil.concat(jd);
+          hasil.push({ t: 'T', kol: kol, grid: false, font: F_LAP, sz: 8, rows: rs, pad: 40, noAfter: true, cellSp: { before: 10, after: 10, line: 240 } });
+        });
+        return hasil;
+      }
+    } else if (jenis === 'aktl') {
+      kol = [1550, 4400].concat(lap.kolom.map(function () { return 1600; }));
+      rows.push({ header: true, cells: [Object.assign({ teks: 'No. No. Akun' }, h), Object.assign({ teks: 'Nama No. Akun' }, h)].concat(lap.kolom.map(function (k) { return Object.assign({ teks: k, align: 'kanan' }, h); })) });
+      lap.rows.forEach(function (r) {
+        if (r.t === 'akun') { rows.push({ cells: [{ teks: r.no, ind: { left: 3 * 150 } }, { teks: r.nama }].concat(r.vals.map(function (v) { return nilaiSel(v); })) }); return; }
+        var tot = r.t === 'total';
+        if (r.nama) rows.push({ cells: [{ teks: r.label, ind: { left: (r.lv + 1) * 150 } }, { teks: r.nama }].concat(r.vals.map(function (v) { return nilaiSel(v); })) });
+        else rows.push({ cells: [{ teks: r.label, span: 2, b: true, color: tot ? NAVY : null, ind: { left: r.lv * 150 } }].concat(r.vals.map(function (v) { return nilaiSel(v, { b: tot, top: tot, navy: tot }); })) });
+      });
+    } else {
+      var adaPajak = lap.adaPajak;
+      kol = adaPajak ? [3000, 1150, 1150, 1350, 1350, 1250, 1100] : [3300, 1200, 1200, 1450, 1450, 1250];
+      var kepalaKol = ['No. Faktur', 'Tgl Faktur', 'Jatuh Tempo', 'Nilai Faktur', 'Nilai Hutang'].concat(adaPajak ? ['Pajak Terutang'] : []).concat(['Umur bdsr Jatuh Tempo']);
+      rows.push({ header: true, cells: kepalaKol.map(function (k, i) { return Object.assign({ teks: k, align: i === 0 ? 'kiri' : i <= 2 || i === kepalaKol.length - 1 ? 'tengah' : 'kanan' }, h); }) });
+      var n = kol.length;
+      lap.rows.forEach(function (r) {
+        if (r.t === 'grup') { rows.push({ cells: [{ teks: r.label, b: true, span: n }] }); return; }
+        if (r.t === 'pemasok') { rows.push({ cells: [{ teks: r.label, b: true, span: n, ind: { left: 150 }, sp: { before: 80, after: 0, line: 240 } }] }); return; }
+        var ang = [r.nilai, r.hutang].concat(adaPajak ? [r.pajak] : []);
+        if (r.t === 'faktur') { rows.push({ cells: [{ teks: r.no, ind: { left: 300 } }, { teks: r.tgl, align: 'tengah' }, { teks: r.jt, align: 'tengah' }].concat(ang.map(function (v) { return nilaiSel(v); })).concat([{ teks: r.umur, align: 'tengah' }]) }); return; }
+        rows.push({ cells: [{ teks: '' }, { teks: '' }, { teks: '' }].concat(ang.map(function (v) { return nilaiSel(v, { b: true, top: true, navy: true }); })).concat([{ teks: '' }]) });
+      });
+    }
+    return kepala.concat([{ t: 'T', kol: kol, grid: false, font: F_LAP, sz: 8, rows: rows, pad: 40, cellSp: { before: 10, after: 10, line: 240 } }]);
+  }
+
   function laporanImpor(lap, perusahaan, judulDefault, periodeDefault, bm) {
     var j = lap.judul || [];
     var komp = j[0] || perusahaan, jd = j[1] || judulDefault, per = j[2] || periodeDefault;
@@ -504,11 +660,11 @@
 
     // ---------- B–G laporan ----------
     var lap = [];
-    function tambah(bl, bm) { if (lap.length) lap.push({ t: 'pb' }); bl[0].bm = bm; lap = lap.concat(bl); lap.push(Object.assign(kosong(2), { bm: bm + '_akhir' })); }
+    function tambah(bl, bm) { if (lap.length) bl[0].pageBreakBefore = true; bl[0].bm = bm; lap = lap.concat(bl); lap.push(Object.assign(kosong(2), { bm: bm + '_akhir' })); }
     var periodeLap = 'Period ' + PL + ' to ' + CL;
-    if (d.impor && d.impor.akl) tambah(laporanImpor(d.impor.akl, per.toUpperCase(), 'Laporan Arus Kas per Bulan (Metode Langsung)', periodeLap), 'bab_B');
-    if (d.impor && d.impor.aktl) tambah(laporanImpor(d.impor.aktl, per.toUpperCase(), 'Laporan Arus Kas per Bulan (Metode Tak Langsung)', periodeLap), 'bab_C');
-    if (d.impor && d.impor.hutang) tambah(laporanImpor(d.impor.hutang, per.toUpperCase(), 'Hutang Beredar', 'Per Tgl. ' + T.tglPendek(C + '-' + akhirBulan(C))), 'bab_D');
+    if (d.impor && d.impor.akl) tambah(laporanAccurate(d.impor.akl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Langsung)', periode: periodeLap }), 'bab_B');
+    if (d.impor && d.impor.aktl) tambah(laporanAccurate(d.impor.aktl, per.toUpperCase(), { judul: 'Laporan Arus Kas per Bulan (Metode Tak Langsung)', periode: periodeLap }), 'bab_C');
+    if (d.impor && d.impor.hutang) tambah(laporanAccurate(d.impor.hutang, per.toUpperCase(), { judul: 'Hutang Beredar', periode: 'Per Tgl. ' + T.tglPendek(C + '-' + akhirBulan(C)) }), 'bab_D');
     tambah(halamanRasio(N.rasio, P, C, per), 'bab_E');
     tambah(laporanBanding(M, 'LR', P, C, per.toUpperCase()), 'bab_F');
     tambah(laporanBanding(M, 'NR', P, C, per.toUpperCase()), 'bab_G');
@@ -595,5 +751,5 @@
     return { judul: 'OMZET PER KAPAL ' + y, seri: seri };
   }
 
-  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn };
+  return { narasi: narasi, blok: blok, keHtml: keHtml, laporanBanding: laporanBanding, halamanRasio: halamanRasio, laporanDept: laporanDept, laporanImpor: laporanImpor, laporanAccurate: laporanAccurate, idTeks: idTeks, catatan: catatan, asdpDefault: asdpDefault, CATATAN_DEFAULT: CATATAN_DEFAULT, analisisAkun: analisisAkun, rekomendasi: defaultPakai, bacaLaporanAccurate: bacaLaporanAccurate, saranAlasan: saranAlasan, AKUN_HPP: AKUN_HPP, AKUN_BO: AKUN_BO, dataGrafikOmset: dataGrafikOmset, dataGrafikKapal: dataGrafikKapal, blnThn: blnThn };
 });

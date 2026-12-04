@@ -97,6 +97,8 @@ Cover → Daftar Isi (nomor halaman otomatis) → A. Narasi analisis (profitabil
 
 **Perhitungan.** Laba rugi dihitung dari GL. Neraca dihitung dari saldo awal ditambah mutasi GL. Hasilnya sudah dicocokkan dengan kertas kerja Agustus–September 2026: 70/70 akun laba rugi dan 84/84 akun neraca sama persis. Rasio memakai rumus yang sama dengan sheet RASIO.
 
+**Arus Kas & Hutang Beredar.** Unggah file ekspor Accurate apa adanya (.xls, bahasa Inggris maupun Indonesia): *Monthly Statement of Cash Flows (Direct Method)*, *Monthly Statement of Cash Flows Detail (Indirect Method)*, dan *Outstanding Payable*. Judul dan footer per halaman dibuang otomatis, istilah diterjemahkan seperti laporan, lalu sistem memeriksa periode, tanggal, dan kecocokan kas akhir dengan neraca.
+
 **Struktur akun.** Struktur akun ada di `js/tms-template.js` (diambil dari sheet NR & LR kertas kerja). Jika ada akun baru di Accurate yang belum terdaftar, tab Data akan menampilkan peringatan.
 
 ## Mode demo

@@ -162,6 +162,11 @@
       var lap = null, err = null;
       for (var i = 0; i < names.length && !lap; i++) { try { lap = L.bacaLaporanAccurate(sheets[names[i]]); } catch (e) { err = e; } }
       if (!lap) throw err || new Error('Format laporan tidak dikenali.');
+      var NAMA = { akl: 'Arus Kas Metode Langsung', aktl: 'Arus Kas Metode Tidak Langsung', hutang: 'Hutang Beredar' };
+      if (lap.jenisLap && lap.jenisLap !== jenis) {
+        if (!confirm('Data ini terbaca sebagai "' + NAMA[lap.jenisLap] + '", bukan "' + NAMA[jenis] + '". Pindahkan ke kotak ' + NAMA[lap.jenisLap] + '?')) throw new Error('Dibatalkan: jenis laporan tidak sesuai kotak.');
+        jenis = lap.jenisLap;
+      }
       lap.nama = nama; d.impor[jenis] = lap;
     }
   }
@@ -198,12 +203,34 @@
           if (n && n.kolom.length > 1) h += '<br><label class="inline">Kolom saldo <select data-kolom>' + n.kolom.map(function (c) { return '<option value="' + c.i + '"' + (c.i === d.saldoAwal.kolomI ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></label>';
         }
       }
-      if (d.impor[j]) { ada = true; h = '<b>' + esc(d.impor[j].nama || '') + '</b> · ' + d.impor[j].rows.length + ' baris' + (d.impor[j].judul && d.impor[j].judul[1] ? ' · ' + esc(d.impor[j].judul[1]) : ''); }
+      if (d.impor[j]) { ada = true; h = statusImpor(j, d.impor[j]); }
       if (ada) h += ' · <a href="#" class="bisa-edit" data-hapus="' + j + '">hapus</a>';
       box.querySelector('.status').innerHTML = h || '<span class="hint">Belum ada data.</span>';
       box.classList.toggle('ada', ada);
     });
     rCek(); hakAkses();
+  }
+  function statusImpor(j, lap) {
+    var h = '<b>' + esc(lap.periodeJudul || (lap.judul || [])[2] || '') + '</b> · ' + lap.rows.length + ' baris';
+    if (lap.periode && d.prev && d.cur) {
+      var cocok = lap.periode[0] === d.prev && lap.periode[lap.periode.length - 1] === d.cur;
+      h += cocok ? '<br><span class="cek-ok">✓ Periode sesuai (' + blnThn(d.prev) + ' – ' + blnThn(d.cur) + ')</span>' : '<br><span class="cek-gagal">✗ Periode laporan (' + lap.kolom.join(', ') + ') tidak sama dengan periode ML (' + blnThn(d.prev) + ' – ' + blnThn(d.cur) + ')</span>';
+      var m = M();
+      if (m && d.saldoAwal && j === 'akl') {
+        var akhir = lap.rows.filter(function (r) { return /akhir/i.test(r.label); }).pop();
+        if (akhir) {
+          var kas = m.laporan('NR', [{ p: d.cur }]).byLabel[0]['Jumlah Kas dan Bank'], v = akhir.vals[akhir.vals.length - 1];
+          h += Math.abs(kas - v) < 1 ? '<br><span class="cek-ok">✓ Kas akhir ' + rb(v) + ' = Kas dan Bank di neraca</span>' : '<br><span class="warn">Kas akhir arus kas ' + rb(v) + ' berbeda dengan Kas dan Bank di neraca ' + rb(kas) + '</span>';
+        }
+      }
+    }
+    if (lap.tanggal && d.cur) {
+      var akhirBln = d.cur + '-' + new Date(+d.cur.slice(0, 4), +d.cur.slice(5, 7), 0).getDate();
+      h += lap.tanggal === akhirBln ? '<br><span class="cek-ok">✓ Per tanggal ' + E.formatTanggal(lap.tanggal) + '</span>' : '<br><span class="cek-gagal">✗ Tanggal laporan ' + E.formatTanggal(lap.tanggal) + ', seharusnya ' + E.formatTanggal(akhirBln) + '</span>';
+      var tot = lap.rows.filter(function (r) { return r.t === 'subtotal'; }).pop();
+      if (tot) h += ' · total hutang ' + rb(tot.hutang);
+    }
+    return h;
   }
   $('k2').addEventListener('change', function (e) {
     if (e.target.dataset.kolom != null) { pakaiKolomNeraca(e.target.value); ubah(); rData(); }
@@ -313,7 +340,7 @@
     if (subLap === 'nr') bl = L.laporanBanding(m, 'NR', d.prev, d.cur, per);
     else if (subLap === 'rasio') bl = L.halamanRasio(m.rasio(d.prev, d.cur), d.prev, d.cur, d.perusahaan || 'PT. Trimitra Samudra');
     else if (subLap === 'dept') bl = L.laporanDept(m, d.cur, per);
-    else if (d.impor[subLap]) bl = L.laporanImpor(d.impor[subLap], per, '', '');
+    else if (d.impor[subLap]) bl = L.laporanAccurate(d.impor[subLap], per, {});
     else return belum(box, 'Data ini belum diisi di tab 2 (opsional; bila kosong, bab ini tidak dimasukkan ke laporan).');
     var land = subLap === 'dept';
     box.innerHTML = '<div class="pratinjau-halaman">' + L.keHtml(bl).map(function (h) { return halamanHtml(h.html, { left: 850, right: 850, top: 900, bottom: 900, orient: land ? 'landscape' : '' }); }).join('') + '</div>';
