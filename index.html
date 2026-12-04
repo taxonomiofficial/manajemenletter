@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Management Letter Otomatis</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Pustaka pembaca Excel (SheetJS). File CSV tetap bisa dibaca tanpa pustaka ini. -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/engine.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <h1>Management Letter Otomatis</h1>
+      <p>Unggah jurnal &rarr; sistem memilih akun yang naik/turun signifikan &rarr; draf management letter beserta alasannya.</p>
+      <p class="privasi">🔒 Semua data diproses di komputer Anda sendiri (di dalam browser). Tidak ada data jurnal yang dikirim ke server mana pun.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- LANGKAH 1 -->
+    <section class="card" id="langkah1">
+      <h2><span class="no">1</span> Identitas laporan</h2>
+      <div class="grid3">
+        <label>Nama klien<input id="klien" placeholder="PT Contoh Sejahtera"></label>
+        <label>Ditujukan kepada<input id="kepada" placeholder="Direksi"></label>
+        <label>Nama konsultan / KAP<input id="konsultan" placeholder="Nama Anda / Kantor Konsultan"></label>
+        <label>Kota &amp; tanggal surat<input id="tglsurat" placeholder="Jakarta, 4 Desember 2026"></label>
+        <label>Nomor surat<input id="nosurat" placeholder="001/ML/XII/2026"></label>
+        <label>Penanda tangan<input id="ttd" placeholder="Nama & jabatan"></label>
+      </div>
+    </section>
+
+    <!-- LANGKAH 2 -->
+    <section class="card" id="langkah2">
+      <h2><span class="no">2</span> Unggah jurnal</h2>
+      <p class="hint">Format: Excel (.xlsx / .xls) atau CSV. Boleh satu file berisi beberapa bulan, atau beberapa file (mis. jurnal bulan lalu dan bulan ini). Kolom minimal: <b>Tanggal</b>, <b>Nama Akun</b> (atau Kode Akun), dan <b>Debit/Kredit</b> (atau Jumlah). Kolom <b>Keterangan</b> sangat disarankan karena dipakai untuk menyusun alasan.</p>
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.xlsm,.csv,.txt">
+        <div><b>Tarik &amp; lepas file jurnal ke sini</b> atau klik untuk memilih file</div>
+        <div class="hint">Belum punya file? <a href="#" id="pakaiContoh">Coba dengan jurnal contoh</a></div>
+      </div>
+      <div id="daftarFile"></div>
+      <div id="infoJurnal" class="info hidden"></div>
+    </section>
+
+    <!-- LANGKAH 3 -->
+    <section class="card hidden" id="langkah3">
+      <h2><span class="no">3</span> Periode &amp; kriteria akun yang dibahas</h2>
+      <div class="grid3">
+        <label>Periode pembanding (bulan lalu)<select id="prev"></select></label>
+        <label>Periode berjalan (bulan ini)<select id="cur"></select></label>
+        <label>Cakupan akun
+          <select id="cakupan">
+            <option value="lr">Akun laba rugi (pendapatan &amp; beban)</option>
+            <option value="semua">Semua akun (termasuk mutasi neraca)</option>
+          </select>
+        </label>
+        <label>Materialitas: selisih minimal (Rp)<input id="minNominal" inputmode="numeric"></label>
+        <label>Perubahan minimal (%)<input id="minPersen" type="number" min="0" step="1" value="10"></label>
+        <label>Jumlah akun maksimal dibahas<input id="maksAkun" type="number" min="1" step="1" value="10"></label>
+      </div>
+      <p class="hint">Akun dibahas jika selisihnya ≥ materialitas <b>dan</b> perubahannya ≥ persentase minimal. Selisih yang sangat besar (≥ 2× materialitas) tetap dibahas walau persentasenya kecil. Materialitas otomatis = 1% dari total nilai akun pada periode berjalan; silakan ubah.</p>
+      <button class="btn primary" id="btnAnalisis">Analisis akun</button>
+    </section>
+
+    <!-- LANGKAH 4 -->
+    <section class="card hidden" id="langkah4">
+      <h2><span class="no">4</span> Hasil analisis per akun</h2>
+      <div id="ringkasanLR"></div>
+      <p class="hint">Centang <b>Bahas</b> untuk menambah atau mengurangi akun yang masuk management letter. Jika kategori akun salah terdeteksi, ubah di kolom Kategori.</p>
+      <div class="tablewrap"><table id="tabelAkun" class="data"></table></div>
+      <button class="btn primary" id="btnDraf">Susun draf management letter</button>
+    </section>
+
+    <!-- LANGKAH 5 -->
+    <section class="card hidden" id="langkah5">
+      <h2><span class="no">5</span> Draf management letter</h2>
+      <p class="hint">Klik langsung pada teks di bawah untuk mengedit. Alasan disusun dari keterangan transaksi; lengkapi dengan penjelasan manajemen bila perlu sebelum dikirim.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="btnWord">Unduh Word (.doc)</button>
+        <button class="btn" id="btnExcel">Unduh kertas kerja Excel</button>
+        <button class="btn" id="btnCetak">Cetak / simpan PDF</button>
+      </div>
+      <div id="dokumen" class="dokumen" contenteditable="true" spellcheck="false"></div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">Management Letter Otomatis &middot; berjalan sepenuhnya di browser</footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

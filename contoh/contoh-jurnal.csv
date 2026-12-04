@@ -1,0 +1,93 @@
+Tanggal;No Bukti;Kode Akun;Nama Akun;Keterangan;Debit;Kredit
+05/10/2026;JU-2610-0001;1201;Piutang Usaha;Tagihan angkutan PT Semen Nusantara Okt 2026 Inv-431;820.000.000;
+05/10/2026;JU-2610-0001;4101;Pendapatan Jasa Angkutan Laut;Tagihan angkutan PT Semen Nusantara Okt 2026 Inv-431;;820.000.000
+12/10/2026;JU-2610-0002;1201;Piutang Usaha;Tagihan angkutan PT Batubara Kaltim Okt 2026 Inv-254;1.150.000.000;
+12/10/2026;JU-2610-0002;4101;Pendapatan Jasa Angkutan Laut;Tagihan angkutan PT Batubara Kaltim Okt 2026 Inv-254;;1.150.000.000
+19/10/2026;JU-2610-0003;1201;Piutang Usaha;Tagihan angkutan CV Agro Sulawesi Okt 2026 Inv-504;310.000.000;
+19/10/2026;JU-2610-0003;4101;Pendapatan Jasa Angkutan Laut;Tagihan angkutan CV Agro Sulawesi Okt 2026 Inv-504;;310.000.000
+26/10/2026;JU-2610-0004;1201;Piutang Usaha;Pendapatan sewa kapal tongkang harian;95.000.000;
+26/10/2026;JU-2610-0004;4101;Pendapatan Jasa Angkutan Laut;Pendapatan sewa kapal tongkang harian;;95.000.000
+25/10/2026;JU-2610-0005;6101;Beban Gaji Awak Kapal;Gaji awak kapal bulan Oktober 2026;412.000.000;
+25/10/2026;JU-2610-0005;1102;Bank Mandiri;Gaji awak kapal bulan Oktober 2026;;412.000.000
+25/10/2026;JU-2610-0006;6102;Beban Gaji Karyawan Kantor;Gaji karyawan kantor Oktober;168.000.000;
+25/10/2026;JU-2610-0006;1102;Bank Mandiri;Gaji karyawan kantor Oktober;;168.000.000
+03/10/2026;JU-2610-0007;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 2186;163.020.000;
+03/10/2026;JU-2610-0007;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 2186;;163.020.000
+10/10/2026;JU-2610-0008;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 2542;166.430.000;
+10/10/2026;JU-2610-0008;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 2542;;166.430.000
+17/10/2026;JU-2610-0009;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 1950;157.310.000;
+17/10/2026;JU-2610-0009;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 1950;;157.310.000
+24/10/2026;JU-2610-0010;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 4517;168.190.000;
+24/10/2026;JU-2610-0010;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 4517;;168.190.000
+08/10/2026;JU-2610-0011;5201;Beban Perawatan dan Perbaikan Kapal;Penggantian oli dan filter mesin KM Bahari Jaya;38.500.000;
+08/10/2026;JU-2610-0011;1102;Bank Mandiri;Penggantian oli dan filter mesin KM Bahari Jaya;;38.500.000
+15/10/2026;JU-2610-0012;5201;Beban Perawatan dan Perbaikan Kapal;Pengecatan lambung kapal TB Samudra 07;22.000.000;
+15/10/2026;JU-2610-0012;1102;Bank Mandiri;Pengecatan lambung kapal TB Samudra 07;;22.000.000
+21/10/2026;JU-2610-0013;5201;Beban Perawatan dan Perbaikan Kapal;Perbaikan pompa ballast KM Bahari Jaya;31.000.000;
+21/10/2026;JU-2610-0013;1102;Bank Mandiri;Perbaikan pompa ballast KM Bahari Jaya;;31.000.000
+12/10/2026;JU-2610-0014;5301;Beban Jasa Kepelabuhanan;Jasa labuh tambat dan pandu Pelabuhan Tanjung Perak;74.000.000;
+12/10/2026;JU-2610-0014;1102;Bank Mandiri;Jasa labuh tambat dan pandu Pelabuhan Tanjung Perak;;74.000.000
+02/10/2026;JU-2610-0015;5401;Beban Asuransi Kapal;Amortisasi premi asuransi hull & machinery;55.000.000;
+02/10/2026;JU-2610-0015;1301;Asuransi Dibayar di Muka;Amortisasi premi asuransi hull & machinery;;55.000.000
+30/10/2026;JU-2610-0016;5501;Beban Penyusutan Kapal;Penyusutan kapal bulan berjalan;265.000.000;
+30/10/2026;JU-2610-0016;1502;Akumulasi Penyusutan Kapal;Penyusutan kapal bulan berjalan;;265.000.000
+09/10/2026;JU-2610-0017;6201;Beban Listrik, Air dan Telepon;Tagihan PLN dan Telkom kantor pusat;14.200.000;
+09/10/2026;JU-2610-0017;1102;Bank Mandiri;Tagihan PLN dan Telkom kantor pusat;;14.200.000
+14/10/2026;JU-2610-0018;6202;Beban Sewa Kantor;Sewa gedung kantor Menara Pelni;45.000.000;
+14/10/2026;JU-2610-0018;1102;Bank Mandiri;Sewa gedung kantor Menara Pelni;;45.000.000
+20/10/2026;JU-2610-0019;6301;Beban Konsultan dan Jasa Profesional;Fee konsultan pajak pemeriksaan SPT 2025;85.000.000;
+20/10/2026;JU-2610-0019;1102;Bank Mandiri;Fee konsultan pajak pemeriksaan SPT 2025;;85.000.000
+18/10/2026;JU-2610-0020;6401;Beban Perjalanan Dinas;Perjalanan dinas direksi ke Balikpapan;18.000.000;
+18/10/2026;JU-2610-0020;1102;Bank Mandiri;Perjalanan dinas direksi ke Balikpapan;;18.000.000
+28/10/2026;JU-2610-0021;7101;Beban Bunga Pinjaman Bank;Bunga pinjaman investasi kapal BNI;96.000.000;
+28/10/2026;JU-2610-0021;1102;Bank Mandiri;Bunga pinjaman investasi kapal BNI;;96.000.000
+22/10/2026;JU-2610-0022;1102;Bank Mandiri;Penerimaan pelunasan piutang pelanggan;1.900.000.000;
+22/10/2026;JU-2610-0022;1201;Piutang Usaha;Penerimaan pelunasan piutang pelanggan;;1.900.000.000
+05/11/2026;JU-2611-0023;1201;Piutang Usaha;Tagihan angkutan PT Semen Nusantara Nov 2026 Inv-138;820.000.000;
+05/11/2026;JU-2611-0023;4101;Pendapatan Jasa Angkutan Laut;Tagihan angkutan PT Semen Nusantara Nov 2026 Inv-138;;820.000.000
+12/11/2026;JU-2611-0024;1201;Piutang Usaha;Tagihan angkutan PT Batubara Kaltim Nov 2026 Inv-188;1.357.000.000;
+12/11/2026;JU-2611-0024;4101;Pendapatan Jasa Angkutan Laut;Tagihan angkutan PT Batubara Kaltim Nov 2026 Inv-188;;1.357.000.000
+26/11/2026;JU-2611-0025;1201;Piutang Usaha;Pendapatan sewa kapal tongkang harian;88.000.000;
+26/11/2026;JU-2611-0025;4101;Pendapatan Jasa Angkutan Laut;Pendapatan sewa kapal tongkang harian;;88.000.000
+25/11/2026;JU-2611-0026;6101;Beban Gaji Awak Kapal;Gaji awak kapal bulan November 2026;418.000.000;
+25/11/2026;JU-2611-0026;1102;Bank Mandiri;Gaji awak kapal bulan November 2026;;418.000.000
+25/11/2026;JU-2611-0027;6102;Beban Gaji Karyawan Kantor;Gaji karyawan kantor November;168.000.000;
+25/11/2026;JU-2611-0027;1102;Bank Mandiri;Gaji karyawan kantor November;;168.000.000
+03/11/2026;JU-2611-0028;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 2144;193.580.000;
+03/11/2026;JU-2611-0028;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 2144;;193.580.000
+10/11/2026;JU-2611-0029;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 7955;188.870.000;
+10/11/2026;JU-2611-0029;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 7955;;188.870.000
+17/11/2026;JU-2611-0030;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 3028;184.440.000;
+17/11/2026;JU-2611-0030;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 3028;;184.440.000
+24/11/2026;JU-2611-0031;5101;Beban Bahan Bakar Kapal;Pembelian solar MFO KM Bahari Jaya No 2013;206.120.000;
+24/11/2026;JU-2611-0031;1102;Bank Mandiri;Pembelian solar MFO KM Bahari Jaya No 2013;;206.120.000
+08/11/2026;JU-2611-0032;5201;Beban Perawatan dan Perbaikan Kapal;Penggantian oli dan filter mesin KM Bahari Jaya;41.000.000;
+08/11/2026;JU-2611-0032;1102;Bank Mandiri;Penggantian oli dan filter mesin KM Bahari Jaya;;41.000.000
+15/11/2026;JU-2611-0033;5201;Beban Perawatan dan Perbaikan Kapal;Pengecatan lambung kapal TB Samudra 07;22.000.000;
+15/11/2026;JU-2611-0033;1102;Bank Mandiri;Pengecatan lambung kapal TB Samudra 07;;22.000.000
+19/11/2026;JU-2611-0034;5201;Beban Perawatan dan Perbaikan Kapal;Overhaul mesin induk KM Bahari Jaya di galangan Surabaya;287.000.000;
+19/11/2026;JU-2611-0034;1102;Bank Mandiri;Overhaul mesin induk KM Bahari Jaya di galangan Surabaya;;287.000.000
+27/11/2026;JU-2611-0035;5201;Beban Perawatan dan Perbaikan Kapal;Penggantian propeller TB Samudra 07;46.500.000;
+27/11/2026;JU-2611-0035;1102;Bank Mandiri;Penggantian propeller TB Samudra 07;;46.500.000
+12/11/2026;JU-2611-0036;5301;Beban Jasa Kepelabuhanan;Jasa labuh tambat dan pandu Pelabuhan Tanjung Perak;69.000.000;
+12/11/2026;JU-2611-0036;1102;Bank Mandiri;Jasa labuh tambat dan pandu Pelabuhan Tanjung Perak;;69.000.000
+02/11/2026;JU-2611-0037;5401;Beban Asuransi Kapal;Amortisasi premi asuransi hull & machinery;55.000.000;
+02/11/2026;JU-2611-0037;1301;Asuransi Dibayar di Muka;Amortisasi premi asuransi hull & machinery;;55.000.000
+30/11/2026;JU-2611-0038;5501;Beban Penyusutan Kapal;Penyusutan kapal bulan berjalan;265.000.000;
+30/11/2026;JU-2611-0038;1502;Akumulasi Penyusutan Kapal;Penyusutan kapal bulan berjalan;;265.000.000
+09/11/2026;JU-2611-0039;6201;Beban Listrik, Air dan Telepon;Tagihan PLN dan Telkom kantor pusat;13.800.000;
+09/11/2026;JU-2611-0039;1102;Bank Mandiri;Tagihan PLN dan Telkom kantor pusat;;13.800.000
+14/11/2026;JU-2611-0040;6202;Beban Sewa Kantor;Sewa gedung kantor Menara Pelni;45.000.000;
+14/11/2026;JU-2611-0040;1102;Bank Mandiri;Sewa gedung kantor Menara Pelni;;45.000.000
+20/11/2026;JU-2611-0041;6301;Beban Konsultan dan Jasa Profesional;Fee notaris perubahan akta;12.000.000;
+20/11/2026;JU-2611-0041;1102;Bank Mandiri;Fee notaris perubahan akta;;12.000.000
+18/11/2026;JU-2611-0042;6401;Beban Perjalanan Dinas;Perjalanan dinas direksi ke Balikpapan;39.500.000;
+18/11/2026;JU-2611-0042;1102;Bank Mandiri;Perjalanan dinas direksi ke Balikpapan;;39.500.000
+23/11/2026;JU-2611-0043;6401;Beban Perjalanan Dinas;Tiket pesawat tim teknis inspeksi galangan Surabaya;8.500.000;
+23/11/2026;JU-2611-0043;1102;Bank Mandiri;Tiket pesawat tim teknis inspeksi galangan Surabaya;;8.500.000
+28/11/2026;JU-2611-0044;7101;Beban Bunga Pinjaman Bank;Bunga pinjaman investasi kapal BNI;93.000.000;
+28/11/2026;JU-2611-0044;1102;Bank Mandiri;Bunga pinjaman investasi kapal BNI;;93.000.000
+30/11/2026;JU-2611-0045;6501;Beban Penyisihan Piutang Tak Tertagih;Pencadangan piutang CV Agro Sulawesi;62.000.000;
+30/11/2026;JU-2611-0045;1209;Cadangan Kerugian Piutang;Pencadangan piutang CV Agro Sulawesi;;62.000.000
+22/11/2026;JU-2611-0046;1102;Bank Mandiri;Penerimaan pelunasan piutang pelanggan;2.350.000.000;
+22/11/2026;JU-2611-0046;1201;Piutang Usaha;Penerimaan pelunasan piutang pelanggan;;2.350.000.000
